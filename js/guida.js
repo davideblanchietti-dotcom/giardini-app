@@ -1,0 +1,74 @@
+import { S, salva } from './stato.js';
+import { vociListino } from './db.js';
+import { vistaDati, vistaCarta, vistaCondizioni, vistaGemini, ripristina } from './impostazioni.js';
+import { listinoVuoto } from './listino.js';
+import { $, esc, finestra } from './util.js';
+
+const TOUR = [
+  ['Home', 'Qui vedi cosa manca per completare la configurazione e se è ora di fare un backup.'],
+  ['Listino', 'Manodopera, mezzi, materiali e piante. Per ogni voce scrivi quanto costa a te: il prezzo al cliente lo calcola l\'app.'],
+  ['Azienda', 'I tuoi dati, il logo, la carta intestata, le condizioni di vendita, la chiave per i render e il backup.'],
+  ['Guida', 'Il manuale breve. Da lì puoi rivedere questo giro quando vuoi.'],
+];
+
+export function tour() {
+  let i = 0;
+  const d = finestra('<div id="passo"></div>');
+  const mostra = () => {
+    $('#passo', d).innerHTML = `<p class="aiuto">${i + 1} di ${TOUR.length}</p><h2>${TOUR[i][0]}</h2><p>${TOUR[i][1]}</p>
+      <div class="azioni"><button class="secondario" data-chiudi>Salta</button><button id="oltre">${i < TOUR.length - 1 ? 'Avanti' : 'Ho capito'}</button></div>`;
+    document.querySelectorAll('#menu a').forEach((a, n) => a.classList.toggle('evidenza', n === i));
+    $('#oltre', d).onclick = () => { if (++i < TOUR.length) mostra(); else d.close(); };
+    $('#oltre', d).focus();
+  };
+  d.classList.add('basso');
+  d.addEventListener('close', () => {
+    document.querySelectorAll('#menu a').forEach(a => a.classList.remove('evidenza'));
+    S.app.tour = true;
+    salva('app');
+  });
+  mostra();
+}
+
+const MANUALE = [
+  ['Installare l\'app', 'Apri l\'app con Chrome, tocca il menu con i tre puntini e scegli "Aggiungi a schermata Home", poi "Installa". Dopo la prima apertura funziona anche senza rete.'],
+  ['Mettere i prezzi giusti', 'Nel listino tocca una voce, scrivi il costo che paghi tu senza IVA e salva. L\'etichetta "Da verificare" sparisce. Il prezzo al cliente è il costo più il ricarico.'],
+  ['Come funziona il ricarico', 'Il ricarico generale e quello per le piante si impostano in Azienda, "Prezzi e condizioni". Se una voce ha un ricarico suo, vale quello. Il cliente non vede mai la percentuale.'],
+  ['Usare Excel', 'Esporta il listino, modifica i prezzi al computer senza toccare la colonna "Codice", poi importa il file. Prima di confermare vedi quante voci sono pronte e quali righe sono state scartate.'],
+  ['Importare un tuo listino', 'Va bene un file .xlsx o .csv con almeno il nome della voce e il costo. L\'app prova a riconoscere le colonne e tu puoi correggerle.'],
+  ['Usare la propria carta intestata', 'In Azienda, "Carta intestata", scegli "Usa il mio modello" e carica un PDF o un\'immagine. Regola lo spazio in alto e in basso finché il testo non copre la tua grafica.'],
+  ['Fare il backup', 'In Azienda, "Backup e ripristino", crea il file e copialo su Google Drive o sul computer. Per passare a un altro telefono, installa l\'app lì e ripristina il file. La chiave Gemini va reinserita.'],
+];
+
+export function vistaGuida(el) {
+  el.innerHTML = `<h1>Guida</h1>${MANUALE.map(([t, x]) => `<details><summary>${esc(t)}</summary><p>${esc(x)}</p></details>`).join('')}
+    <button class="secondario largo" id="tour">Rivedi il giro dell'app</button>`;
+  $('#tour', el).onclick = tour;
+}
+
+// Primo avvio: le stesse schermate delle impostazioni, una alla volta.
+const PASSI = [null, vistaDati, vistaCarta, vistaCondizioni, async (el, avanti) => {
+  const n = (await vociListino()).length;
+  if (n) el.innerHTML = `<h1>Listino</h1><p class="nota verde">Il listino contiene ${n} voci. I prezzi li correggi quando vuoi dalla sezione Listino.</p>`;
+  else listinoVuoto(el, avanti);
+}, vistaGemini];
+
+export async function primoAvvio(el, fine) {
+  const p = S.app.passo;
+  const vai = async n => { S.app.passo = n; await salva('app'); scrollTo(0, 0); primoAvvio(el, fine); };
+  if (!p) {
+    el.innerHTML = `<div class="benvenuto"><h1>Prepariamo la tua app</h1>
+      <p>Cinque passaggi: dati azienda, carta intestata, condizioni, listino e chiave per i render. Puoi saltarli e completarli dopo.</p>
+      <button class="largo" id="via">Comincia</button><button class="secondario largo" id="ho">Ho già un backup</button></div>`;
+    $('#via', el).onclick = () => vai(1);
+    $('#ho', el).onclick = async () => { if (await ripristina()) fine(); };
+    return;
+  }
+  el.innerHTML = `<div class="avanzamento" role="progressbar" aria-label="Configurazione" aria-valuemin="1" aria-valuemax="5" aria-valuenow="${p}"><i style="width:${p * 20}%"></i></div>
+    <p class="aiuto">Passaggio ${p} di 5</p><div id="contenuto"></div>
+    <div class="azioni fisse"><button class="secondario" id="dietro">Indietro</button><button id="oltre">${p < 5 ? 'Avanti' : 'Fine'}</button></div>`;
+  const avanti = async () => { if (p < 5) return vai(p + 1); S.app.avviata = true; await salva('app'); fine(); };
+  await PASSI[p]($('#contenuto', el), () => vai(p));
+  $('#dietro', el).onclick = () => vai(p - 1);
+  $('#oltre', el).onclick = avanti;
+}
