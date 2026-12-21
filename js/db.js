@@ -40,6 +40,11 @@ export const scrivi = (chiave, valore) => transazione(['impostazioni'], 'readwri
 export const vociListino = () => transazione(['listino'], 'readonly', t => t.objectStore('listino').getAll());
 export const salvaVoci = voci => transazione(['listino'], 'readwrite', t => { voci.forEach(v => t.objectStore('listino').put(v)); });
 export const eliminaVoce = id => transazione(['listino'], 'readwrite', t => { t.objectStore('listino').delete(id); });
+export const aggiornaListino = (voci, eliminate) => transazione(['listino'], 'readwrite', t => {
+  const s = t.objectStore('listino');
+  eliminate.forEach(id => s.delete(id));
+  voci.forEach(v => s.put(v));
+});
 export const sostituisciListino = voci => transazione(['listino'], 'readwrite', t => {
   const s = t.objectStore('listino');
   s.clear();

@@ -13,6 +13,7 @@ export const CAMPI = {
   iva: { nome: 'IVA %', alias: ['iva %', 'iva', 'aliquota', 'iva%'] },
   note: { nome: 'Note', alias: ['note', 'nota', 'osservazioni'] },
   daVerificare: { nome: 'Da verificare', alias: ['da verificare'] },
+  elimina: { nome: 'Da eliminare', alias: ['da eliminare', 'elimina'] },
   id: { nome: 'Codice', alias: ['codice', 'id', 'cod.', 'cod'] },
 };
 const COLONNE = [['categoria', 16], ['gruppo', 24], ['nome', 38], ['botanico', 30], ['unita', 12], ['costo', 12], ['ricarico', 12], ['iva', 10], ['note', 30], ['daVerificare', 15], ['id', 34]];
@@ -117,13 +118,19 @@ export function interpreta(righe, mappa, catBase, attuali) {
   const perId = new Map(attuali.map(v => [v.id, v]));
   const chiave = v => v.categoria + '|' + norm(v.nome);
   const perNome = new Map(attuali.map(v => [chiave(v), v]));
-  const pronte = new Map(), scartate = [];
+  const pronte = new Map(), scartate = [], eliminate = new Set();
+  const vero = v => /^(s[iì]|x|true|1)$/.test(norm(v));
   for (const { n, celle } of righe) {
     const c = k => mappa[k] == null ? '' : celle[mappa[k]] ?? '';
     const t = k => String(c(k)).trim();
     const nome = t('nome'), costo = numero(c('costo')), ricarico = numero(c('ricarico')), iva = numero(c('iva'));
     const no = motivo => scartate.push({ riga: n, motivo });
     if (!nome) { no('manca il nome della voce'); continue; }
+    if (vero(t('elimina'))) {
+      const v = perId.get(t('id')) || attuali.find(a => norm(a.nome) === norm(nome));
+      if (v) eliminate.add(v.id); // se non c'è, non serve fare nulla
+      continue;
+    }
     if (costo === null) { no(`"${nome}" non ha un costo`); continue; }
     if (!(costo >= 0)) { no(`"${nome}": il costo "${t('costo')}" non è un numero valido`); continue; }
     if (ricarico !== null && !(ricarico >= 0)) { no(`"${nome}": il ricarico "${t('ricarico')}" non è valido`); continue; }
@@ -138,9 +145,9 @@ export function interpreta(righe, mappa, catBase, attuali) {
       id: vecchia?.id || t('id') || nuovoId(), categoria, nome, costo,
       unita: tieni('unita', unita), gruppo: tieni('gruppo', t('gruppo')), botanico: tieni('botanico', t('botanico')),
       ricarico: tieni('ricarico', ricarico), iva: tieni('iva', iva), note: tieni('note', t('note')),
-      daVerificare: /^(s[iì]|x|true|1)$/.test(norm(t('daVerificare'))),
+      daVerificare: vero(t('daVerificare')),
     };
     pronte.set(voce.id, voce);
   }
-  return { voci: [...pronte.values()], scartate };
+  return { voci: [...pronte.values()], scartate, eliminate: [...eliminate] };
 }

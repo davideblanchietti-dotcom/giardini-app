@@ -1,7 +1,7 @@
 import { S, salva } from './stato.js';
-import { vociListino, salvaVoci, eliminaVoce, sostituisciListino } from './db.js';
+import { vociListino, salvaVoci, eliminaVoce, aggiornaListino, sostituisciListino } from './db.js';
 import { CATEGORIE, UNITA, ricaricoDi, prezzoCliente, listinoIniziale } from './dati.js';
-import { $, $$, esc, euro, numero, perCampo, nuovoId, avviso, finestra, chiedi, salvaFile, scegliFile, icona } from './util.js';
+import { $, $$, esc, euro, centesimi, numero, perCampo, nuovoId, avviso, finestra, chiedi, salvaFile, scegliFile, icona } from './util.js';
 
 let categoria = 'manodopera', cerca = '', soloDaVerificare = false, mostrate = 150;
 const ordina = (a, b) => a.gruppo.localeCompare(b.gruppo, 'it') || a.nome.localeCompare(b.nome, 'it');
@@ -19,6 +19,7 @@ export async function vistaListino(el) {
     ${daVerificare ? `<label class="spunta"><input id="solo" type="checkbox" ${soloDaVerificare ? 'checked' : ''}> Mostra solo i prezzi da verificare</label>` : ''}
     <button class="largo" id="nuova">${icona('piu')} Nuova voce</button>
     <div id="elenco"></div>
+    <button class="secondario largo" id="ritocca">Alza o abbassa i prezzi</button>
     <h2>Excel e CSV</h2>
     <p>Esporta il listino, modificalo al computer e importalo di nuovo. Puoi importare anche un tuo file.</p>
     <div class="griglia2">
@@ -55,6 +56,7 @@ export async function vistaListino(el) {
     if (b) modificaVoce(voci.find(v => v.id === b.dataset.id), voci, () => ridisegna(el));
   };
   $('#nuova', el).onclick = () => modificaVoce(null, voci, () => ridisegna(el));
+  $('#ritocca', el).onclick = () => ritocca(voci, () => ridisegna(el));
   $('#importa', el).onclick = () => importa(voci, () => ridisegna(el));
   $('#esporta', el).onclick = () => esporta(voci, 'xlsx');
   $('#esportacsv', el).onclick = () => esporta(voci, 'csv');
@@ -142,6 +144,39 @@ function modificaVoce(voce, voci, dopo) {
   };
 }
 
+// Cambia i costi di una parte del listino. Prima di confermare mostra il risultato, dopo si può annullare.
+function ritocca(voci, dopo) {
+  const d = finestra(`<form novalidate><h2>Alza o abbassa i prezzi</h2>
+    <label class="campo"><span>Quali voci</span><select name="quali"><option value="">Tutto il listino (${voci.length})</option>${Object.entries(CATEGORIE).map(([k, n]) => `<option value="${k}">${n} (${voci.filter(v => v.categoria === k).length})</option>`).join('')}</select></label>
+    <div class="scambio"><button type="button" data-verso="1" aria-pressed="true">Alza</button><button type="button" data-verso="-1" aria-pressed="false">Abbassa</button></div>
+    <label class="campo"><span>Di quanto (%)</span><input name="quanto" inputmode="decimal" autocomplete="off"></label>
+    <div id="prova" aria-live="polite"></div>
+    <p class="aiuto">Cambia il costo per te. Il ricarico resta quello impostato e si aggiunge dopo.</p>
+    <div class="azioni"><button type="button" class="secondario" data-chiudi>Annulla</button><button type="submit" disabled>Applica</button></div></form>`);
+  const f = $('form', d);
+  let verso = 1, prima = [], nuove = [];
+  const calcola = () => {
+    const q = numero(f.quanto.value), ok = q > 0 && (verso > 0 ? q <= 500 : q < 100);
+    prima = voci.filter(v => !f.quali.value || v.categoria === f.quali.value);
+    nuove = ok ? prima.map(v => ({ ...v, costo: centesimi(v.costo * (1 + verso * q / 100)) })) : [];
+    $('[type=submit]', d).disabled = !nuove.length;
+    $('#prova', d).innerHTML = nuove.length ? `<p class="risultato">${nuove.length === 1 ? 'Cambia 1 voce' : `Cambiano ${nuove.length} voci`}</p>${nuove.slice(0, 3).map((v, i) => `<p class="esempio"><b>${esc(v.nome)}</b>: da ${euro(prima[i].costo)} a ${euro(v.costo)}</p>`).join('')}`
+      : f.quanto.value.trim() && !ok ? `<p class="errore">Scrivi un numero ${verso > 0 ? 'tra 0 e 500' : 'tra 0 e 99'}, per esempio 5.</p>` : '';
+  };
+  f.oninput = calcola;
+  $$('[data-verso]', d).forEach(b => b.onclick = () => { verso = +b.dataset.verso; $$('[data-verso]', d).forEach(x => x.setAttribute('aria-pressed', x === b)); calcola(); });
+  f.onsubmit = async e => {
+    e.preventDefault();
+    if (!nuove.length) return;
+    try { await salvaVoci(nuove); } catch { return avviso('Non riesco a salvare: i prezzi sono rimasti com\'erano.', 'errore'); }
+    d.close();
+    dopo();
+    const x = finestra(`<h2>Prezzi aggiornati</h2><p>${nuove.length === 1 ? 'Una voce cambiata' : `${nuove.length} voci cambiate`}. Se non era quello che volevi, puoi tornare indietro adesso.</p>
+      <div class="azioni"><button class="secondario" id="torna">Torna ai prezzi di prima</button><button data-chiudi>Va bene</button></div>`);
+    $('#torna', x).onclick = async () => { await salvaVoci(prima); x.close(); avviso('Prezzi di prima ripristinati'); dopo(); };
+  };
+}
+
 async function esporta(voci, formato) {
   try {
     const { creaExcel, creaCsv } = await import('./scambio.js');
@@ -174,8 +209,8 @@ async function importa(voci, dopo) {
   const prova = () => {
     const mappa = Object.fromEntries($$('[data-campo]', d).map(s => [s.dataset.campo, s.value === '' ? null : +s.value]));
     esito = m.interpreta(tabella.righe, mappa, $('#catBase', d).value, voci);
-    $('#vai', d).disabled = !esito.voci.length;
-    $('#anteprima', d).innerHTML = `<p class="risultato">${esito.voci.length} voci pronte${esito.scartate.length ? `, ${esito.scartate.length} righe scartate` : ''}</p>
+    $('#vai', d).disabled = !esito.voci.length && !esito.eliminate.length;
+    $('#anteprima', d).innerHTML = `<p class="risultato">${esito.voci.length} voci pronte${esito.eliminate.length ? `, ${esito.eliminate.length} da eliminare` : ''}${esito.scartate.length ? `, ${esito.scartate.length} righe scartate` : ''}</p>
       ${esito.voci.slice(0, 3).map(v => `<p class="esempio"><b>${esc(v.nome)}</b> ${euro(v.costo)} / ${esc(v.unita)}, ${CATEGORIE[v.categoria]}</p>`).join('')}
       ${esito.scartate.length ? `<details><summary>Vedi le righe scartate</summary>${esito.scartate.slice(0, 30).map(s => `<p>Riga ${s.riga}: ${esc(s.motivo)}</p>`).join('')}</details>` : ''}`;
   };
@@ -185,7 +220,7 @@ async function importa(voci, dopo) {
     const tutto = $('[name=modo]:checked', d).value === 'sostituisci';
     if (tutto && voci.length && !await chiedi('Cancellare il listino attuale?', `Le ${voci.length} voci attuali saranno sostituite dalle ${esito.voci.length} del file.`, 'Sostituisci', true)) return;
     try {
-      await (tutto ? sostituisciListino : salvaVoci)(esito.voci);
+      if (tutto) await sostituisciListino(esito.voci); else await aggiornaListino(esito.voci, esito.eliminate);
       d.close();
       avviso(`${esito.voci.length} voci importate`);
       dopo();

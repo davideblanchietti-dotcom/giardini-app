@@ -40,6 +40,7 @@ const MANUALE = [
   ['Stessa zona in due foto', 'Se disegni due volte lo stesso prato, nella seconda foto spunta "Già misurata in un\'altra foto": così non viene contato due volte.'],
   ['Mettere i prezzi giusti', 'Nel listino tocca una voce, scrivi il costo che paghi tu senza IVA e salva. L\'etichetta "Da verificare" sparisce. Il prezzo al cliente è il costo più il ricarico.'],
   ['Come funziona il ricarico', 'Il ricarico generale e quello per le piante si impostano in Azienda, "Prezzi e condizioni". Se una voce ha un ricarico suo, vale quello. Il cliente non vede mai la percentuale.'],
+  ['Alzare o abbassare tutti i prezzi', 'In fondo al listino tocca "Alza o abbassa i prezzi", scegli la categoria e la percentuale. Vedi il risultato prima di confermare e puoi tornare indietro subito dopo.'],
   ['Usare Excel', 'Esporta il listino, modifica i prezzi al computer senza toccare la colonna "Codice", poi importa il file. Prima di confermare vedi quante voci sono pronte e quali righe sono state scartate.'],
   ['Importare un tuo listino', 'Va bene un file .xlsx o .csv con almeno il nome della voce e il costo. L\'app prova a riconoscere le colonne e tu puoi correggerle.'],
   ['Usare la propria carta intestata', 'In Azienda, "Carta intestata", scegli "Usa il mio modello" e carica un PDF o un\'immagine. Regola lo spazio in alto e in basso finché il testo non copre la tua grafica.'],
