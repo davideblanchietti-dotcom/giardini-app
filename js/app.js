@@ -1,7 +1,10 @@
 import { S, caricaStato } from './stato.js';
-import { vociListino } from './db.js';
+import { vociListino, cantieri } from './db.js';
 import { vistaListino } from './listino.js';
-import { vistaImpostazioni, vistaDati, vistaCarta, vistaCondizioni, vistaGemini, vistaBackup } from './impostazioni.js';
+import { vistaImpostazioni, vistaDati, vistaCarta, vistaCondizioni, vistaGemini } from './impostazioni.js';
+import { vistaBackup } from './backup.js';
+import { vistaCantieri, vistaCantiere, nuovoSopralluogo, rigaCantiere } from './cantieri.js';
+import { vistaFoto } from './foto.js';
 import { vistaGuida, primoAvvio, tour } from './guida.js';
 import { $, icona } from './util.js';
 
@@ -9,8 +12,9 @@ const VISTE = {
   home: [vistaHome], listino: [vistaListino], azienda: [vistaImpostazioni], guida: [vistaGuida],
   dati: [vistaDati, 'azienda'], carta: [vistaCarta, 'azienda'], condizioni: [vistaCondizioni, 'azienda'],
   gemini: [vistaGemini, 'azienda'], backup: [vistaBackup, 'azienda'],
+  cantieri: [vistaCantieri], cantiere: [vistaCantiere, 'cantieri'], foto: [vistaFoto, 'cantieri', true], // true: a tutto schermo
 };
-const MENU = [['home', 'Home', 'casa'], ['listino', 'Listino', 'listino'], ['azienda', 'Azienda', 'azienda'], ['guida', 'Guida', 'guida']];
+const MENU = [['home', 'Home', 'casa'], ['cantieri', 'Cantieri', 'cantieri'], ['listino', 'Listino', 'listino'], ['azienda', 'Azienda', 'azienda'], ['guida', 'Guida', 'guida']];
 const DISEGNO = `<svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
   <rect width="360" height="150" fill="#2f7a4d"/><path d="M0 0h118v58H0z" fill="#f3efe4"/><path d="M0 0h104v44H0z" fill="#c8543a"/><path d="M0 22h104M52 0v44" stroke="#8f3524" stroke-width="2"/>
   <path d="M118 0h56v58h-56z" fill="#d9cfb8"/><path d="M118 19h56M118 39h56M137 0v58M156 0v58" stroke="#b9ac8d"/>
@@ -22,10 +26,14 @@ const DISEGNO = `<svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice"
   <g fill="#17492f"><circle cx="238" cy="40" r="3"/><circle cx="292" cy="46" r="3"/><circle cx="218" cy="126" r="3"/><circle cx="300" cy="140" r="3"/></g></svg>`;
 
 let invito = null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); invito = e; if (S.app.avviata && vistaAttuale() === 'home') disegna(); });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); invito = e; if (S.app.avviata && vistaAttuale().nome === 'home') disegna(); });
 addEventListener('appinstalled', () => { invito = null; });
 const installata = () => matchMedia('(display-mode: standalone)').matches;
-const vistaAttuale = () => VISTE[location.hash.slice(1)] ? location.hash.slice(1) : 'home';
+// #listino oppure #cantiere-<codice>
+const vistaAttuale = () => {
+  const [, nome, id] = /^#([a-z]+)(?:-([\w-]+))?$/.exec(location.hash) || [];
+  return Object.hasOwn(VISTE, nome ?? '') ? { nome, id } : { nome: 'home' };
+};
 
 async function vistaHome(el) {
   const voci = await vociListino();
@@ -37,28 +45,33 @@ async function vistaHome(el) {
     ['listino', 'Listino', voci.length > 0 && !dubbie, voci.length ? `${dubbie} prezzi da verificare` : 'È vuoto'],
     ['gemini', 'Render con Gemini', !!S.gemini.provata, 'Chiave da inserire e provare'],
   ];
+  const recenti = (await cantieri()).sort((a, b) => b.aggiornato - a.aggiornato).slice(0, 3);
   const fatti = passi.filter(p => p[2]).length;
   const vecchio = Date.now() - S.app.ultimoBackup > 14 * 864e5;
-  el.innerHTML = `<section class="copertina">${DISEGNO}<h1>${fatti === passi.length ? 'Tutto pronto' : 'Completa la configurazione'}</h1><p>${fatti} di ${passi.length} parti pronte</p></section>
+  el.innerHTML = `<section class="copertina">${DISEGNO}<h1>Sopralluoghi</h1><button class="chiaro largo" id="nuovo">${icona('piu')} Nuovo sopralluogo</button></section>
+    ${recenti.length ? `<h2>Ultimi cantieri</h2>${recenti.map(rigaCantiere).join('')}` : ''}
+    ${fatti < passi.length ? `<h2>Completa la configurazione</h2><p>${fatti} di ${passi.length} parti pronte</p>` : '<h2>Configurazione</h2>'}
     ${passi.map(([r, t, ok, manca]) => `<a class="passo ${ok ? 'ok' : ''}" href="#${r}"><i>${ok ? icona('fatto') : ''}</i><span><b>${t}</b><small>${ok ? 'Pronto' : manca}</small></span>${icona('avanti')}</a>`).join('')}
-    ${vecchio && voci.length ? `<a class="nota gialla" href="#backup">${S.app.ultimoBackup ? 'Il tuo backup ha più di due settimane.' : 'Non hai ancora fatto un backup.'} <b>Fallo ora</b></a>` : ''}
+    ${vecchio && (voci.length || recenti.length) ? `<a class="nota gialla" href="#backup">${S.app.ultimoBackup ? 'Il tuo backup ha più di due settimane.' : 'Non hai ancora fatto un backup.'} <b>Fallo ora</b></a>` : ''}
     ${invito ? '<button class="largo" id="installa">Installa sulla schermata Home</button>' : !installata() && !window.ANTEPRIMA ? '<p class="aiuto">Per installare l\'app: menu di Chrome, poi "Aggiungi a schermata Home".</p>' : ''}
-    <h2>In arrivo</h2><p>Sopralluoghi con foto e misure, catalogo delle piante, render e preventivi.</p>`;
+    <h2>In arrivo</h2><p>Catalogo delle piante, render e preventivi.</p>`;
+  $('#nuovo', el).onclick = nuovoSopralluogo;
   if (invito) $('#installa', el).onclick = async () => { const i = invito; invito = null; await i.prompt(); disegna(); };
 }
 
 let turno = 0;
 async function disegna() {
   const io = ++turno, avviata = S.app.avviata;
-  const nome = vistaAttuale(), [vista, madre] = VISTE[nome];
+  const { nome, id } = vistaAttuale(), [vista, madre, intera] = VISTE[nome];
   document.querySelectorAll('dialog').forEach(d => d.close());
-  $('#menu').hidden = !avviata;
+  $('#menu').hidden = !avviata || !!intera;
+  document.body.classList.toggle('intera', avviata && !!intera);
   $('#testata').innerHTML = `${window.ANTEPRIMA ? '<p class="fascia">Anteprima: usa dati di prova, non passeranno all\'app definitiva</p>' : ''}
-    ${avviata && madre ? `<a class="torna" href="#${madre}">${icona('indietro')} Azienda</a>` : ''}`;
+    ${avviata && madre && !intera ? `<a class="torna" href="#${madre}">${icona('indietro')} ${MENU.find(m => m[0] === madre)[1]}</a>` : ''}`;
   $('#menu').innerHTML = MENU.map(([r, t, i]) => `<a href="#${r}" ${r === (madre || nome) ? 'aria-current="page"' : ''}>${icona(i)}<span>${t}</span></a>`).join('');
   // Contenitore nuovo a ogni cambio: una schermata lenta non può scrivere sopra la successiva.
   const el = document.createElement('div');
-  if (avviata) await vista(el);
+  if (avviata) await vista(el, id);
   else await primoAvvio(el, () => { if (location.hash && location.hash !== '#home') location.hash = 'home'; else disegna(); });
   if (io !== turno) return;
   $('#vista').replaceChildren(el);

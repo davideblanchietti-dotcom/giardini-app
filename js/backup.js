@@ -1,0 +1,140 @@
+// Backup su file. Una riga per ogni parte, così anche molte foto non riempiono la memoria:
+// riga 1: dati, listino e cantieri. Righe seguenti: una foto ciascuna.
+import { S, salva, PREDEFINITI, caricaStato } from './stato.js';
+import { vociListino, cantieri, idFoto, foto as leggiFoto, ripristinaTutto } from './db.js';
+import { CATEGORIE } from './dati.js';
+import { ELEMENTI, LAVORI, FORME, RISCHI, SOLE } from './misure.js';
+import { $, avviso, chiedi, salvaFile, scegliFile, dataIt } from './util.js';
+
+const CHIAVI = ['azienda', 'immagini', 'carta', 'condizioni'];
+
+export function vistaBackup(el) {
+  el.innerHTML = `<h1>Backup e ripristino</h1>
+    <p>I dati stanno solo su questo telefono. Se lo perdi, o se cancelli i dati del browser, spariscono: salva spesso un backup e tienine una copia altrove, per esempio su Google Drive.</p>
+    <p class="nota ${S.app.ultimoBackup ? 'verde' : 'gialla'}">${S.app.ultimoBackup ? `Ultimo backup: ${dataIt(S.app.ultimoBackup)}` : 'Non hai ancora fatto un backup.'}</p>
+    <button class="largo" id="crea">Crea il file di backup</button>
+    <button class="secondario largo" id="ripristina">Ripristina da un file</button>
+    <p class="aiuto">Il file contiene dati azienda, IBAN, listino, clienti, cantieri e foto: conservalo con cura. La chiave Gemini non è inclusa.</p>`;
+  $('#crea', el).onclick = async () => {
+    const b = $('#crea', el);
+    b.disabled = true;
+    try {
+      const chiavi = await idFoto();
+      const testa = { app: 'giardini', versione: 2, creato: new Date().toISOString(), foto: chiavi.length, impostazioni: Object.fromEntries(CHIAVI.map(k => [k, S[k]])), listino: await vociListino(), cantieri: await cantieri() };
+      const parti = [new Blob([JSON.stringify(testa)])];
+      for (const [i, id] of chiavi.entries()) {
+        b.textContent = `Preparo la foto ${i + 1} di ${chiavi.length}…`;
+        const { blob, ...dati } = await leggiFoto(id);
+        parti.push(new Blob(['\n', JSON.stringify({ ...dati, jpeg: await inBase64(blob) })]));
+      }
+      const oggi = new Date(), due = n => String(n).padStart(2, '0');
+      const nome = `giardini-backup-${oggi.getFullYear()}-${due(oggi.getMonth() + 1)}-${due(oggi.getDate())}.json`;
+      if (await salvaFile(nome, new Blob(parti, { type: 'application/json' }))) {
+        S.app.ultimoBackup = Date.now();
+        await salva('app');
+        avviso('Backup creato: controlla nei Download');
+      }
+    } catch (e) { avviso(e.message || 'Backup non riuscito.', 'errore'); }
+    vistaBackup(el);
+  };
+  $('#ripristina', el).onclick = async () => { if (await ripristina()) vistaBackup(el); };
+}
+
+const inBase64 = blob => new Promise((ok, no) => {
+  const r = new FileReader();
+  r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1));
+  r.onerror = () => no(new Error('Non riesco a leggere una foto.'));
+  r.readAsDataURL(blob);
+});
+
+async function* righe(file) {
+  const lettore = file.stream().pipeThrough(new TextDecoderStream()).getReader();
+  let resto = '';
+  for (;;) {
+    const { done, value } = await lettore.read();
+    if (done) break;
+    const pezzi = value.split('\n');
+    pezzi[0] = resto + pezzi[0];
+    resto = pezzi.pop();
+    yield* pezzi;
+  }
+  if (resto.trim()) yield resto;
+}
+
+export async function ripristina() {
+  const file = await scegliFile('.json,application/json');
+  if (!file) return false;
+  let b;
+  try {
+    for await (const r of righe(file)) {
+      if (!b) b = controllaTesta(JSON.parse(r));
+      else if (r.trim()) b.archivi.foto.push(controllaFoto(JSON.parse(r)));
+    }
+    if (b.archivi.foto && b.archivi.foto.length !== b.attese) throw new Error('foto mancanti');
+  } catch { avviso('Questo file non è un backup valido dell\'app, oppure è incompleto. I tuoi dati non sono cambiati.', 'errore'); return false; }
+  const { listino, cantieri: cc, foto } = b.archivi;
+  if (!await chiedi('Ripristinare il backup?', `Backup del ${b.quando}: ${listino.length} voci di listino${cc ? `, ${cc.length} cantieri e ${foto.length} foto. Tutti i dati attuali dell'app saranno sostituiti.` : '. È un backup senza cantieri: quelli che hai ora restano, gli altri dati saranno sostituiti.'}`, 'Ripristina', true)) return false;
+  try {
+    await ripristinaTutto(b.impostazioni, b.archivi);
+    await caricaStato();
+    S.app.avviata = S.app.condizioniViste = true;
+    await salva('app');
+    avviso('Backup ripristinato');
+    return true;
+  } catch { avviso('Ripristino non riuscito. I tuoi dati non sono cambiati.', 'errore'); return false; }
+}
+
+// --- Controlli: dal file entra solo ciò che l'app conosce ---
+const n = v => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+const num = v => n(v) ? v : null;
+const txt = v => typeof v === 'string' ? v : '';
+const codice = v => { if (typeof v !== 'string' || !/^[\w-]+$/.test(v)) throw new Error('codice'); return v; };
+const uno = (mappa, v, altrimenti = '') => Object.hasOwn(mappa, v) ? v : altrimenti;
+
+function controllaTesta(d) {
+  if (d?.app !== 'giardini' || ![1, 2].includes(d.versione) || !Array.isArray(d.listino)) throw new Error('formato');
+  const impostazioni = {};
+  for (const k of CHIAVI) {
+    impostazioni[k] = structuredClone(PREDEFINITI[k]);
+    for (const [c, base] of Object.entries(PREDEFINITI[k])) {
+      const v = d.impostazioni?.[k]?.[c];
+      if (typeof v !== typeof base || (typeof v === 'number' && !Number.isFinite(v))) continue;
+      if (k === 'immagini' && v && !/^data:image\/(png|jpeg);base64,/.test(v)) continue;
+      if (/^#/.test(base) && !/^#[0-9a-f]{6}$/i.test(v)) continue;
+      impostazioni[k][c] = v;
+    }
+  }
+  const archivi = { listino: d.listino.map(v => {
+    if (!v || typeof v.id !== 'string' || typeof v.nome !== 'string' || !Object.hasOwn(CATEGORIE, v.categoria) || !n(v.costo)) throw new Error('voce');
+    return { id: v.id, categoria: v.categoria, gruppo: txt(v.gruppo), nome: v.nome, botanico: txt(v.botanico), unita: txt(v.unita) || 'pezzo', costo: v.costo,
+      ricarico: num(v.ricarico), iva: num(v.iva), note: txt(v.note), daVerificare: !!v.daVerificare };
+  }) };
+  if (d.versione === 2) {
+    archivi.cantieri = d.cantieri.map(c => ({
+      id: codice(c.id), cliente: { nome: txt(c.cliente?.nome) || 'Senza nome', telefono: txt(c.cliente?.telefono), email: txt(c.cliente?.email), cf: txt(c.cliente?.cf) },
+      indirizzo: txt(c.indirizzo), note: txt(c.note), sole: uno(SOLE, c.sole), altriRischi: txt(c.altriRischi),
+      rischi: Object.fromEntries(Object.keys(RISCHI).filter(k => c.rischi?.[k]).map(k => [k, { nota: txt(c.rischi[k].nota) }])),
+      creato: num(c.creato) ?? Date.now(), aggiornato: num(c.aggiornato) ?? Date.now(),
+    }));
+    archivi.foto = [];
+  }
+  const t = Date.parse(d.creato);
+  return { impostazioni, archivi, attese: d.foto, quando: Number.isNaN(t) ? 'giorno sconosciuto' : dataIt(t) };
+}
+
+function controllaFoto(f) {
+  if (!n(f.larghezza) || !n(f.altezza) || !f.larghezza || !f.altezza || !/^data:image\/jpeg;base64,/.test(f.miniatura)) throw new Error('foto');
+  const byte = Uint8Array.from(atob(f.jpeg), c => c.charCodeAt(0));
+  return {
+    id: codice(f.id), cantiere: codice(f.cantiere), creata: num(f.creata) ?? Date.now(), larghezza: f.larghezza, altezza: f.altezza, miniatura: f.miniatura,
+    blob: new Blob([byte], { type: 'image/jpeg' }),
+    forme: f.forme.map(z => {
+      if (!Array.isArray(z.punti) || z.punti.length < 2 || !z.punti.every(p => Array.isArray(p) && p.length === 2 && p.every(v => n(v) && v <= 1))) throw new Error('punti');
+      return {
+        id: codice(z.id), tipo: z.tipo === 'linea' ? 'linea' : 'area', punti: z.punti, elemento: uno(ELEMENTI, z.elemento, 'altro'), nome: txt(z.nome), lavoro: uno(LAVORI, z.lavoro), forma: uno(FORME, z.forma, 'altra'),
+        lunghezza: num(z.lunghezza), larghezza: num(z.larghezza), superficie: num(z.superficie), spessore: num(z.spessore), note: txt(z.note), doppia: !!z.doppia,
+        materiali: (z.materiali || []).map(m => ({ voce: txt(m.voce), nome: txt(m.nome), unita: txt(m.unita), quantita: num(m.quantita) })),
+      };
+    }),
+  };
+}

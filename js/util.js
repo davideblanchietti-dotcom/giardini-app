@@ -16,7 +16,7 @@ export function numero(v) {
   } else if (s.includes(',')) {
     s = s.replace(',', '.');
   } else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) {
-    s = s.replace(/\./g, ''); // 1.500 in Italia è millecinquecento
+    s = s.replace(/\./g, ''); // 1.5 in Italia è millecinquecento
   }
   return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN;
 }
@@ -28,6 +28,7 @@ export const perCampo = n => n == null || Number.isNaN(n) ? '' : String(n).repla
 export const dataIt = ms => new Date(ms).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
 
 export function avviso(testo, tipo = '') {
+  $$('.avviso').forEach(a => a.remove()); // uno alla volta, per non coprire lo schermo
   const el = document.createElement('div');
   el.className = 'avviso ' + tipo;
   el.textContent = testo;
@@ -73,20 +74,48 @@ export async function salvaFile(nome, blob) {
   return true;
 }
 
-export function scegliFile(accept) {
+// Con fotocamera: true Android apre direttamente la fotocamera. Con multiplo: true restituisce un elenco.
+export function scegliFile(accept, { fotocamera = false, multiplo = false } = {}) {
   return new Promise(ok => {
     const i = document.createElement('input');
     i.type = 'file';
     i.accept = accept;
     i.hidden = true;
+    i.multiple = multiplo;
+    if (fotocamera) i.setAttribute('capture', 'environment');
     document.body.append(i);
-    i.onchange = () => { ok(i.files[0] || null); i.remove(); };
-    i.oncancel = () => { ok(null); i.remove(); };
+    i.onchange = () => { ok(multiplo ? [...i.files] : i.files[0] || null); i.remove(); };
+    i.oncancel = () => { ok(multiplo ? [] : null); i.remove(); };
     i.click();
   });
 }
 
 // Riduce l'immagine alla misura utile, per non riempire la memoria del telefono.
+export async function fotoRidotta(file, lato, qualita = 0.88) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode(); // rispetta da sola l'orientamento della foto
+    const riduci = max => {
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * k));
+      c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      return c;
+    };
+    const grande = riduci(lato);
+    const blob = await new Promise(ok => grande.toBlob(ok, 'image/jpeg', qualita));
+    if (!blob) throw new Error();
+    return { blob, larghezza: grande.width, altezza: grande.height, miniatura: riduci(480).toDataURL('image/jpeg', 0.75) };
+  } catch {
+    throw new Error('Non riesco ad aprire questa foto. Prova con un file JPG o PNG.');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export async function immagineRidotta(file, lato, tipo = 'image/png') {
   const url = URL.createObjectURL(file);
   try {
@@ -128,6 +157,8 @@ const PERCORSI = {
   avanti: '<path d="m9 5 7 7-7 7"/>',
   indietro: '<path d="m15 5-7 7 7 7"/>',
   fatto: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  cantieri: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  foto: '<path d="M4 8h4l1.5-2.5h5L16 8h4v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   piu: '<path d="M12 5v14M5 12h14"/>',
 };
 export const icona = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${PERCORSI[n]}</svg>`;

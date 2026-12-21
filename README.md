@@ -1,6 +1,6 @@
 # Giardini
 
-Web app in italiano per giardinieri e paesaggisti: configurazione dell'azienda, carta intestata, listino costi. Si installa sulla schermata Home e funziona senza rete.
+Web app in italiano per giardinieri e paesaggisti: configurazione dell'azienda, carta intestata, listino costi, sopralluoghi con foto, zone disegnate e misure. Si installa sulla schermata Home e funziona senza rete.
 
 I dati inseriti restano nel telefono: qui c'è solo il programma.
 

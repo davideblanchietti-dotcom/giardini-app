@@ -1,17 +1,21 @@
 import { S, salva } from './stato.js';
 import { vociListino } from './db.js';
-import { vistaDati, vistaCarta, vistaCondizioni, vistaGemini, ripristina } from './impostazioni.js';
+import { vistaDati, vistaCarta, vistaCondizioni, vistaGemini } from './impostazioni.js';
+import { ripristina } from './backup.js';
 import { listinoVuoto } from './listino.js';
 import { $, esc, finestra } from './util.js';
 
 const TOUR = [
   ['Home', 'Qui vedi cosa manca per completare la configurazione e se è ora di fare un backup.'],
+  ['Cantieri', 'Un cantiere per ogni sopralluogo: cliente, foto con le misure, rischi e riepilogo dei lavori.'],
   ['Listino', 'Manodopera, mezzi, materiali e piante. Per ogni voce scrivi quanto costa a te: il prezzo al cliente lo calcola l\'app.'],
   ['Azienda', 'I tuoi dati, il logo, la carta intestata, le condizioni di vendita, la chiave per i render e il backup.'],
   ['Guida', 'Il manuale breve. Da lì puoi rivedere questo giro quando vuoi.'],
 ];
 
 export function tour() {
+  S.app.tour = true; // subito, così non riparte se si cambia schermata mentre è aperto
+  salva('app');
   let i = 0;
   const d = finestra('<div id="passo"></div>');
   const mostra = () => {
@@ -24,20 +28,22 @@ export function tour() {
   d.classList.add('basso');
   d.addEventListener('close', () => {
     document.querySelectorAll('#menu a').forEach(a => a.classList.remove('evidenza'));
-    S.app.tour = true;
-    salva('app');
   });
   mostra();
 }
 
 const MANUALE = [
   ['Installare l\'app', 'Apri l\'app con Chrome, tocca il menu con i tre puntini e scegli "Aggiungi a schermata Home", poi "Installa". Dopo la prima apertura funziona anche senza rete.'],
+  ['Fare un sopralluogo', 'In Cantieri tocca "Nuovo sopralluogo" e scrivi il nome del cliente. Poi scatta le foto: ognuna si salva da sola nel cantiere.'],
+  ['Disegnare sulla foto', 'Apri una foto e tocca "Area" per prato, aiuola o patio, oppure "Linea" per siepe, bordura o vialetto. Tocca gli angoli uno per volta e premi "Fatto". I punti si possono trascinare. Con due dita ingrandisci.'],
+  ['Inserire le misure', 'Le misure le prendi tu con il metro: la foto non basta per calcolarle. Scrivi lunghezza e larghezza e l\'app calcola la superficie. Se la forma è irregolare scegli "Altra forma" e scrivi i metri quadri.'],
+  ['Stessa zona in due foto', 'Se disegni due volte lo stesso prato, nella seconda foto spunta "Già misurata in un\'altra foto": così non viene contato due volte.'],
   ['Mettere i prezzi giusti', 'Nel listino tocca una voce, scrivi il costo che paghi tu senza IVA e salva. L\'etichetta "Da verificare" sparisce. Il prezzo al cliente è il costo più il ricarico.'],
   ['Come funziona il ricarico', 'Il ricarico generale e quello per le piante si impostano in Azienda, "Prezzi e condizioni". Se una voce ha un ricarico suo, vale quello. Il cliente non vede mai la percentuale.'],
   ['Usare Excel', 'Esporta il listino, modifica i prezzi al computer senza toccare la colonna "Codice", poi importa il file. Prima di confermare vedi quante voci sono pronte e quali righe sono state scartate.'],
   ['Importare un tuo listino', 'Va bene un file .xlsx o .csv con almeno il nome della voce e il costo. L\'app prova a riconoscere le colonne e tu puoi correggerle.'],
   ['Usare la propria carta intestata', 'In Azienda, "Carta intestata", scegli "Usa il mio modello" e carica un PDF o un\'immagine. Regola lo spazio in alto e in basso finché il testo non copre la tua grafica.'],
-  ['Fare il backup', 'In Azienda, "Backup e ripristino", crea il file e copialo su Google Drive o sul computer. Per passare a un altro telefono, installa l\'app lì e ripristina il file. La chiave Gemini va reinserita.'],
+  ['Fare il backup', 'In Azienda, "Backup e ripristino", crea il file e copialo su Google Drive o sul computer. Per passare a un altro telefono, installa l\'app lì e ripristina il file. Il file contiene anche cantieri e foto, quindi può essere grande. La chiave Gemini va reinserita.'],
 ];
 
 export function vistaGuida(el) {

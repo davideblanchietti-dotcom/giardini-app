@@ -1,8 +1,7 @@
-import { S, salva, PREDEFINITI, caricaStato } from './stato.js';
-import { vociListino, ripristinaTutto } from './db.js';
-import { CATEGORIE, pivaValida, cfValido, ibanValido } from './dati.js';
+import { S, salva, PREDEFINITI } from './stato.js';
+import { pivaValida, cfValido, ibanValido } from './dati.js';
 import { foglio, contenutoDiProva, pieAutomatico, pdfInImmagine } from './carta.js';
-import { $, $$, esc, numero, perCampo, avviso, chiedi, salvaFile, scegliFile, immagineRidotta, icona, dataIt } from './util.js';
+import { $, $$, esc, numero, perCampo, avviso, scegliFile, immagineRidotta, icona, dataIt } from './util.js';
 
 export const MODELLI = { bozza: 'gemini-3.1-flash-lite-image', finale: 'gemini-3-pro-image' };
 
@@ -170,68 +169,4 @@ export async function provaGemini(chiave) {
   if (r.status === 400 || r.status === 401) return { ok: false, testo: 'Chiave non valida. Copiala di nuovo da Google AI Studio.' };
   if (r.status === 403) return { ok: false, testo: 'Google rifiuta questa chiave. Controlla in AI Studio che sia attiva e senza restrizioni che blocchino l\'app.' };
   return { ok: false, testo: `Google ha risposto con un errore (${r.status}). Riprova tra poco.` };
-}
-
-// --- Backup ---
-const CHIAVI = ['azienda', 'immagini', 'carta', 'condizioni'];
-
-export function vistaBackup(el) {
-  el.innerHTML = `<h1>Backup e ripristino</h1>
-    <p>I dati stanno solo su questo telefono. Se lo perdi, o se cancelli i dati del browser, spariscono: salva spesso un backup e tienine una copia altrove, per esempio su Google Drive.</p>
-    <p class="nota ${S.app.ultimoBackup ? 'verde' : 'gialla'}">${S.app.ultimoBackup ? `Ultimo backup: ${dataIt(S.app.ultimoBackup)}` : 'Non hai ancora fatto un backup.'}</p>
-    <button class="largo" id="crea">Crea il file di backup</button>
-    <button class="secondario largo" id="ripristina">Ripristina da un file</button>
-    <p class="aiuto">Il file contiene dati azienda, IBAN, carta intestata, condizioni e listino: conservalo con cura. La chiave Gemini non è inclusa.</p>`;
-  $('#crea', el).onclick = async () => {
-    try {
-      const dati = { app: 'giardini', versione: 1, creato: new Date().toISOString(), impostazioni: Object.fromEntries(CHIAVI.map(k => [k, S[k]])), listino: await vociListino() };
-      const oggi = new Date();
-      const nome = `giardini-backup-${oggi.getFullYear()}-${String(oggi.getMonth() + 1).padStart(2, '0')}-${String(oggi.getDate()).padStart(2, '0')}.json`;
-      if (!await salvaFile(nome, new Blob([JSON.stringify(dati)], { type: 'application/json' }))) return;
-      S.app.ultimoBackup = Date.now();
-      await salva('app');
-      avviso('Backup creato: controlla nei Download');
-      vistaBackup(el);
-    } catch (e) { avviso(e.message, 'errore'); }
-  };
-  $('#ripristina', el).onclick = async () => { if (await ripristina()) vistaBackup(el); };
-}
-
-export async function ripristina() {
-  const file = await scegliFile('.json,application/json');
-  if (!file) return false;
-  let b;
-  try { b = controllaBackup(JSON.parse(await file.text())); } catch { avviso('Questo file non è un backup valido dell\'app. I tuoi dati non sono cambiati.', 'errore'); return false; }
-  if (!await chiedi('Ripristinare il backup?', `Backup del ${b.quando}, con ${b.listino.length} voci di listino. I dati attuali dell'app saranno sostituiti.`, 'Ripristina', true)) return false;
-  try {
-    await ripristinaTutto(b.impostazioni, b.listino);
-    await caricaStato();
-    S.app.avviata = S.app.condizioniViste = true;
-    await salva('app');
-    avviso('Backup ripristinato');
-    return true;
-  } catch { avviso('Ripristino non riuscito. I tuoi dati non sono cambiati.', 'errore'); return false; }
-}
-
-function controllaBackup(d) {
-  if (d?.app !== 'giardini' || d.versione !== 1 || !Array.isArray(d.listino)) throw new Error('formato');
-  const impostazioni = {};
-  for (const k of CHIAVI) {
-    impostazioni[k] = structuredClone(PREDEFINITI[k]);
-    for (const [c, base] of Object.entries(PREDEFINITI[k])) {
-      const v = d.impostazioni?.[k]?.[c];
-      if (typeof v !== typeof base || (typeof v === 'number' && !Number.isFinite(v))) continue;
-      if (k === 'immagini' && v && !/^data:image\/(png|jpeg);base64,/.test(v)) continue;
-      if (/^#/.test(base) && !/^#[0-9a-f]{6}$/i.test(v)) continue;
-      impostazioni[k][c] = v;
-    }
-  }
-  const n = v => typeof v === 'number' && Number.isFinite(v) && v >= 0;
-  const listino = d.listino.map(v => {
-    if (!v || typeof v.id !== 'string' || typeof v.nome !== 'string' || !CATEGORIE[v.categoria] || !n(v.costo)) throw new Error('voce');
-    return { id: v.id, categoria: v.categoria, gruppo: String(v.gruppo ?? ''), nome: v.nome, botanico: String(v.botanico ?? ''), unita: String(v.unita ?? 'pezzo'), costo: v.costo,
-      ricarico: n(v.ricarico) ? v.ricarico : null, iva: n(v.iva) ? v.iva : null, note: String(v.note ?? ''), daVerificare: !!v.daVerificare };
-  });
-  const t = Date.parse(d.creato);
-  return { impostazioni, listino, quando: Number.isNaN(t) ? 'data sconosciuta' : dataIt(t) };
 }

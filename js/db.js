@@ -1,15 +1,18 @@
 // Archivio sul telefono (IndexedDB).
 const NOME = 'giardini-app';
-const ARCHIVI = ['impostazioni', 'listino'];
+const ARCHIVI = ['impostazioni', 'listino', 'cantieri', 'foto'];
 let promessa;
 
 function apri() {
   return promessa ??= new Promise((ok, no) => {
-    const r = indexedDB.open(NOME, 1);
+    // Versione 1: impostazioni e listino. Versione 2: anche cantieri e foto. Gli archivi esistenti restano intatti.
+    const r = indexedDB.open(NOME, 2);
     r.onupgradeneeded = () => {
       const esistenti = r.result.objectStoreNames;
       if (!esistenti.contains('impostazioni')) r.result.createObjectStore('impostazioni');
       if (!esistenti.contains('listino')) r.result.createObjectStore('listino', { keyPath: 'id' });
+      if (!esistenti.contains('cantieri')) r.result.createObjectStore('cantieri', { keyPath: 'id' });
+      if (!esistenti.contains('foto')) r.result.createObjectStore('foto', { keyPath: 'id' }).createIndex('cantiere', 'cantiere');
     };
     r.onsuccess = () => {
       r.result.onversionchange = () => { r.result.close(); promessa = undefined; };
@@ -43,10 +46,30 @@ export const sostituisciListino = voci => transazione(['listino'], 'readwrite', 
   voci.forEach(v => s.put(v));
 });
 
+export const cantieri = () => transazione(['cantieri'], 'readonly', t => t.objectStore('cantieri').getAll());
+export const cantiere = id => transazione(['cantieri'], 'readonly', t => t.objectStore('cantieri').get(id));
+export const salvaCantiere = c => transazione(['cantieri'], 'readwrite', t => { t.objectStore('cantieri').put(c); });
+export const eliminaCantiere = id => transazione(['cantieri', 'foto'], 'readwrite', t => {
+  t.objectStore('cantieri').delete(id);
+  t.objectStore('foto').index('cantiere').openKeyCursor(id).onsuccess = e => {
+    const c = e.target.result;
+    if (c) { t.objectStore('foto').delete(c.primaryKey); c.continue(); }
+  };
+});
+
+export const foto = id => transazione(['foto'], 'readonly', t => t.objectStore('foto').get(id));
+export const fotoDi = async cantiereId => (await transazione(['foto'], 'readonly', t => t.objectStore('foto').index('cantiere').getAll(cantiereId))).sort((a, b) => a.creata - b.creata);
+export const idFoto = () => transazione(['foto'], 'readonly', t => t.objectStore('foto').getAllKeys());
+export const salvaFoto = f => transazione(['foto'], 'readwrite', t => { t.objectStore('foto').put(f); });
+export const eliminaFoto = id => transazione(['foto'], 'readwrite', t => { t.objectStore('foto').delete(id); });
+
 // Ripristino in un colpo solo: o entra tutto, o resta tutto com'era.
-export const ripristinaTutto = (impostazioni, voci) => transazione(ARCHIVI, 'readwrite', t => {
+// Gli archivi che il backup non contiene non vengono toccati.
+export const ripristinaTutto = (impostazioni, archivi) => transazione(ARCHIVI, 'readwrite', t => {
   for (const [k, v] of Object.entries(impostazioni)) t.objectStore('impostazioni').put(v, k);
-  const s = t.objectStore('listino');
-  s.clear();
-  voci.forEach(v => s.put(v));
+  for (const [nome, righe] of Object.entries(archivi)) {
+    const s = t.objectStore(nome);
+    s.clear();
+    righe.forEach(v => s.put(v));
+  }
 });
