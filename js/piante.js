@@ -22,7 +22,8 @@ export async function tuttiIVivai() {
 
 const semplice = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/×/g, 'x').replace(/\s+/g, ' ').trim();
 // Voci del listino della stessa specie, anche se il listino indica la varietà.
-const vociDi = (p, voci) => { const b = semplice(p.botanico); return b ? voci.filter(v => v.categoria === 'piante' && (semplice(v.botanico) === b || semplice(v.botanico).startsWith(b + ' '))) : []; };
+export const stessaSpecie = (p, v) => { const b = semplice(p.botanico), t = semplice(v.botanico); return !!b && (t === b || t.startsWith(b + ' ')); };
+const vociDi = (p, voci) => voci.filter(v => v.categoria === 'piante' && stessaSpecie(p, v));
 const metri = m => m < 1 ? `${Math.round(m * 100)} cm` : `${String(m).replace('.', ',')} m`;
 const altezza = p => p.max ? (p.min && p.min !== p.max ? `${metri(p.min)} - ${metri(p.max)}` : metri(p.max)) : '';
 const ritratto = p => p.foto || p.immagine ? `<img src="${esc(p.foto || p.immagine)}" alt="${esc(p.nome)}" loading="lazy">` : `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 35V17M20 23c-9 0-12-6-12-13 8 0 12 5 12 13zm0 4c0-8 4-12 12-12 0 8-4 12-12 12z"/></svg>`;

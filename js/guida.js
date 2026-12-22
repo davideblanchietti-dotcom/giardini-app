@@ -3,7 +3,7 @@ import { vociListino } from './db.js';
 import { vistaDati, vistaCarta, vistaCondizioni, vistaGemini } from './impostazioni.js';
 import { ripristina } from './backup.js';
 import { listinoVuoto } from './listino.js';
-import { $, esc, finestra } from './util.js';
+import { $, esc, finestra, VERSIONE } from './util.js';
 
 const TOUR = [
   ['Home', 'Qui vedi cosa manca per completare la configurazione e se è ora di fare un backup.'],
@@ -38,6 +38,9 @@ const MANUALE = [
   ['Disegnare sulla foto', 'Apri una foto e tocca "Area" per prato, aiuola o patio, oppure "Linea" per siepe, bordura o vialetto. Tocca gli angoli uno per volta e premi "Fatto". I punti si possono trascinare. Con due dita ingrandisci.'],
   ['Inserire le misure', 'Le misure le prendi tu con il metro: la foto non basta per calcolarle. Scrivi lunghezza e larghezza e l\'app calcola la superficie. Se la forma è irregolare scegli "Altra forma" e scrivi i metri quadri.'],
   ['Stessa zona in due foto', 'Se disegni due volte lo stesso prato, nella seconda foto spunta "Già misurata in un\'altra foto": così non viene contato due volte.'],
+  ['Creare un render', 'Apri il cantiere e tocca "Crea un render". Prima disegna le zone e scegli piante e materiali: il render usa quelli. Prova con la bozza veloce, che costa pochi centesimi, e fai la versione finale quando il risultato ti piace.'],
+  ['Correggere un render', 'Apri il render, scrivi che cosa cambiare con parole semplici, per esempio "togli la siepe a sinistra", e tocca "Applica la correzione". Ogni correzione è un nuovo render e ha un costo. Quello di prima resta.'],
+  ['Fare un fotomontaggio a mano', 'Funziona anche senza rete e senza chiave. Dalla pagina del render tocca "Fotomontaggio a mano", aggiungi le piante e trascinale. Le piante sono disegni, quindi il risultato è meno realistico di un render.'],
   ['Scegliere le piante', 'In Piante filtra per uso, esposizione, altezza e altro. Apri una scheda e tocca "Aggiungi al listino" per metterla tra i materiali che scegli nelle zone delle foto. Il prezzo indicativo è una stima: correggilo con quello del vivaio.'],
   ['Aggiungere una tua pianta', 'In Piante tocca "Tua pianta". Basta il nome, il resto serve per i filtri. Puoi aggiungere anche la foto, la disponibilità e il vivaio dove la trovi.'],
   ['Tenere aggiornati i vivai', 'In Piante tocca "Vivai". Puoi correggere i contatti, scrivere note come sconti e orari, aggiungere vivai o toglierli.'],
@@ -52,7 +55,7 @@ const MANUALE = [
 
 export function vistaGuida(el) {
   el.innerHTML = `<h1>Guida</h1>${MANUALE.map(([t, x]) => `<details><summary>${esc(t)}</summary><p>${esc(x)}</p></details>`).join('')}
-    <button class="secondario largo" id="tour">Rivedi il giro dell'app</button>`;
+    <button class="secondario largo" id="tour">Rivedi il giro dell'app</button><p class="aiuto">Versione ${VERSIONE}</p>`;
   $('#tour', el).onclick = tour;
 }
 

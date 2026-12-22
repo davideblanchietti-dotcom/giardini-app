@@ -54,7 +54,7 @@ export async function vistaFoto(el, id) {
       : modo === 'punti' ? 'Trascina i punti nella posizione giusta.' : foto.forme.length ? 'Tocca una zona per modificarla.' : 'Scegli Area o Linea, poi tocca la foto.';
     barra.innerHTML = modo === 'nuova' ? `<button class="secondario" data-a="annulla">Annulla</button><button class="secondario" data-a="togli" ${bozza.punti.length ? '' : 'disabled'}>Togli punto</button><button data-a="fatto" ${bozza.punti.length >= minimo ? '' : 'disabled'}>Fatto</button>`
       : modo === 'punti' ? '<button class="secondario" data-a="annulla">Annulla</button><button data-a="fatto">Fatto</button>'
-      : `<button data-a="area">Area</button><button data-a="linea">Linea</button><button class="secondario" data-a="elimina">Elimina foto</button>`;
+      : `<button data-a="area">Area</button><button data-a="linea">Linea</button><button data-a="render">Render</button><button class="secondario" data-a="elimina">Elimina</button>`;
   }
   const cambia = (m, b) => { modo = m; bozza = b; attrezzi(); disegna(); };
 
@@ -76,11 +76,12 @@ export async function vistaFoto(el, id) {
   $('.attrezzi', el).onclick = async e => {
     const a = e.target.closest('[data-a]')?.dataset.a;
     if (a === 'area' || a === 'linea') cambia('nuova', { id: nuovoId(), tipo: a, punti: [], elemento: '', nome: '', lavoro: '', forma: 'rettangolo', lunghezza: null, larghezza: null, superficie: null, spessore: null, materiali: [], note: '', doppia: false });
+    if (a === 'render') location.hash = 'render-' + id;
     if (a === 'annulla') cambia(null, null);
     if (a === 'togli') { bozza.punti.pop(); cambia(modo, bozza); }
     if (a === 'fatto' && modo === 'nuova') apriScheda(bozza);
     if (a === 'fatto' && modo === 'punti') { foto.forme = foto.forme.map(z => z.id === bozza.id ? bozza : z); if (await registra()) avviso('Zona aggiornata'); cambia(null, null); }
-    if (a === 'elimina' && await chiedi('Eliminare la foto?', foto.forme.length ? `Spariranno anche le ${foto.forme.length} zone disegnate, con le loro misure.` : 'Non si può annullare.', 'Elimina', true)) {
+    if (a === 'elimina' && await chiedi('Eliminare la foto?', `Spariranno anche le zone disegnate (${foto.forme.length}) e i render fatti da questa foto. Non si può annullare.`, 'Elimina', true)) {
       await eliminaFoto(id);
       location.hash = 'cantiere-' + foto.cantiere;
     }

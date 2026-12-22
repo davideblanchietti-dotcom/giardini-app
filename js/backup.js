@@ -1,9 +1,10 @@
 // Backup su file. Una riga per ogni parte, così anche molte foto non riempiono la memoria:
-// riga 1: dati, listino e cantieri. Righe seguenti: una foto ciascuna.
+// riga 1: dati, listino e cantieri. Righe seguenti: una foto o un render ciascuna.
 import { S, salva, PREDEFINITI, caricaStato } from './stato.js';
-import { vociListino, cantieri, idFoto, foto as leggiFoto, pianteSalvate, vivaiSalvati, ripristinaTutto } from './db.js';
+import { vociListino, cantieri, idFoto, foto as leggiFoto, pianteSalvate, vivaiSalvati, idRender, render as leggiRender, ripristinaTutto } from './db.js';
 import { CATEGORIE } from './dati.js';
 import { USI, LUCE, FOGLIA, CURA } from './catalogo.js';
+import { QUALITA, STAGIONI, MOMENTI, ETA } from './gemini.js';
 import { ELEMENTI, LAVORI, FORME, RISCHI, SOLE } from './misure.js';
 import { $, avviso, chiedi, salvaFile, scegliFile, dataIt } from './util.js';
 
@@ -15,18 +16,23 @@ export function vistaBackup(el) {
     <p class="nota ${S.app.ultimoBackup ? 'verde' : 'gialla'}">${S.app.ultimoBackup ? `Ultimo backup: ${dataIt(S.app.ultimoBackup)}` : 'Non hai ancora fatto un backup.'}</p>
     <button class="largo" id="crea">Crea il file di backup</button>
     <button class="secondario largo" id="ripristina">Ripristina da un file</button>
-    <p class="aiuto">Il file contiene dati azienda, IBAN, listino, clienti, cantieri e foto: conservalo con cura. La chiave Gemini non è inclusa.</p>`;
+    <p class="aiuto">Il file contiene dati azienda, IBAN, listino, clienti, cantieri, foto e render: conservalo con cura. La chiave Gemini non è inclusa.</p>`;
   $('#crea', el).onclick = async () => {
     const b = $('#crea', el);
     b.disabled = true;
     try {
-      const chiavi = await idFoto();
-      const testa = { app: 'giardini', versione: 3, creato: new Date().toISOString(), foto: chiavi.length, impostazioni: Object.fromEntries(CHIAVI.map(k => [k, S[k]])), listino: await vociListino(), cantieri: await cantieri(), piante: await pianteSalvate(), vivai: await vivaiSalvati() };
+      const chiavi = await idFoto(), render = await idRender();
+      const testa = { app: 'giardini', versione: 4, creato: new Date().toISOString(), foto: chiavi.length, render: render.length, impostazioni: Object.fromEntries(CHIAVI.map(k => [k, S[k]])), listino: await vociListino(), cantieri: await cantieri(), piante: await pianteSalvate(), vivai: await vivaiSalvati() };
       const parti = [new Blob([JSON.stringify(testa)])];
       for (const [i, id] of chiavi.entries()) {
         b.textContent = `Preparo la foto ${i + 1} di ${chiavi.length}…`;
         const { blob, ...dati } = await leggiFoto(id);
         parti.push(new Blob(['\n', JSON.stringify({ ...dati, jpeg: await inBase64(blob) })]));
+      }
+      for (const [i, id] of render.entries()) {
+        b.textContent = `Preparo il render ${i + 1} di ${render.length}…`;
+        const { blob, ...dati } = await leggiRender(id);
+        parti.push(new Blob(['\n', JSON.stringify({ ...dati, eRender: true, jpeg: await inBase64(blob) })]));
       }
       const oggi = new Date(), due = n => String(n).padStart(2, '0');
       const nome = `giardini-backup-${oggi.getFullYear()}-${due(oggi.getMonth() + 1)}-${due(oggi.getDate())}.json`;
@@ -69,9 +75,12 @@ export async function ripristina() {
   try {
     for await (const r of righe(file)) {
       if (!b) b = controllaTesta(JSON.parse(r));
-      else if (r.trim()) b.archivi.foto.push(controllaFoto(JSON.parse(r)));
+      else if (r.trim()) {
+        const v = JSON.parse(r);
+        if (v.eRender) b.archivi.render.push(controllaRender(v)); else b.archivi.foto.push(controllaFoto(v));
+      }
     }
-    if (b.archivi.foto && b.archivi.foto.length !== b.attese) throw new Error('foto mancanti');
+    if (b.archivi.foto && (b.archivi.foto.length !== b.attese || b.archivi.render.length !== b.render)) throw new Error('foto mancanti');
   } catch { avviso('Questo file non è un backup valido dell\'app, oppure è incompleto. I tuoi dati non sono cambiati.', 'errore'); return false; }
   const { listino, cantieri: cc, foto } = b.archivi;
   if (!await chiedi('Ripristinare il backup?', `Backup del ${b.quando}: ${listino.length} voci di listino${cc ? `, ${cc.length} cantieri e ${foto.length} foto. Tutti i dati attuali dell'app saranno sostituiti.` : '. È un backup senza cantieri: quelli che hai ora restano, gli altri dati saranno sostituiti.'}`, 'Ripristina', true)) return false;
@@ -93,7 +102,7 @@ const codice = v => { if (typeof v !== 'string' || !/^[\w-]+$/.test(v)) throw ne
 const uno = (mappa, v, altrimenti = '') => Object.hasOwn(mappa, v) ? v : altrimenti;
 
 function controllaTesta(d) {
-  if (d?.app !== 'giardini' || ![1, 2, 3].includes(d.versione) || !Array.isArray(d.listino)) throw new Error('formato');
+  if (d?.app !== 'giardini' || ![1, 2, 3, 4].includes(d.versione) || !Array.isArray(d.listino)) throw new Error('formato');
   const impostazioni = {};
   for (const k of CHIAVI) {
     impostazioni[k] = structuredClone(PREDEFINITI[k]);
@@ -118,6 +127,7 @@ function controllaTesta(d) {
       creato: num(c.creato) ?? Date.now(), aggiornato: num(c.aggiornato) ?? Date.now(),
     }));
     archivi.foto = [];
+    archivi.render = []; // i render senza la loro foto non servono
   }
   if (d.versione >= 3) {
     const scelte = (mappa, v) => (Array.isArray(v) ? v : []).filter(k => Object.hasOwn(mappa, k));
@@ -130,7 +140,17 @@ function controllaTesta(d) {
     archivi.vivai = d.vivai.map(v => ({ id: codice(v.id), ...Object.fromEntries(['nome', 'prov', 'indirizzo', 'telefono', 'sito', 'vende', 'note', 'fonte', 'email'].map(k => [k, txt(v[k])])), sicuro: v.sicuro !== false, tolto: !!v.tolto }));
   }
   const t = Date.parse(d.creato);
-  return { impostazioni, archivi, attese: d.foto, quando: Number.isNaN(t) ? 'giorno sconosciuto' : dataIt(t) };
+  return { impostazioni, archivi, attese: d.foto, render: d.render || 0, quando: Number.isNaN(t) ? 'giorno sconosciuto' : dataIt(t) };
+}
+
+function controllaRender(r) {
+  if (!n(r.larghezza) || !n(r.altezza) || !r.larghezza || !r.altezza || !/^data:image\/jpeg;base64,/.test(r.miniatura)) throw new Error('render');
+  return {
+    id: codice(r.id), cantiere: codice(r.cantiere), foto: codice(r.foto), creato: num(r.creato) ?? Date.now(), tipo: r.tipo === 'mano' ? 'mano' : 'gemini',
+    qualita: uno(QUALITA, r.qualita), stagione: uno(STAGIONI, r.stagione), momento: uno(MOMENTI, r.momento), eta: uno(ETA, r.eta), indicazioni: txt(r.indicazioni), correzione: txt(r.correzione),
+    costo: num(r.costo) ?? 0, scelto: !!r.scelto, larghezza: r.larghezza, altezza: r.altezza, miniatura: r.miniatura,
+    blob: new Blob([Uint8Array.from(atob(r.jpeg), c => c.charCodeAt(0))], { type: 'image/jpeg' }),
+  };
 }
 
 function controllaFoto(f) {

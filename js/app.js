@@ -5,6 +5,7 @@ import { vistaImpostazioni, vistaDati, vistaCarta, vistaCondizioni, vistaGemini 
 import { vistaBackup } from './backup.js';
 import { vistaCantieri, vistaCantiere, nuovoSopralluogo, rigaCantiere } from './cantieri.js';
 import { vistaFoto } from './foto.js';
+import { vistaRender, vistaConfronto, vistaMontaggio } from './render.js';
 import { vistaPiante, vistaPianta, vistaVivai } from './piante.js';
 import { vistaGuida, primoAvvio, tour } from './guida.js';
 import { $, icona } from './util.js';
@@ -15,6 +16,7 @@ const VISTE = {
   gemini: [vistaGemini, 'azienda'], backup: [vistaBackup, 'azienda'],
   piante: [vistaPiante], pianta: [vistaPianta, 'piante'], vivai: [vistaVivai, 'piante'],
   cantieri: [vistaCantieri], cantiere: [vistaCantiere, 'cantieri'], foto: [vistaFoto, 'cantieri', true], // true: a tutto schermo
+  render: [vistaRender, 'cantieri'], confronto: [vistaConfronto, 'cantieri'], montaggio: [vistaMontaggio, 'cantieri', true],
 };
 const MENU = [['home', 'Home', 'casa'], ['cantieri', 'Cantieri', 'cantieri'], ['piante', 'Piante', 'piante'], ['listino', 'Listino', 'listino'], ['azienda', 'Azienda', 'azienda']];
 const DISEGNO = `<svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -56,7 +58,7 @@ async function vistaHome(el) {
     ${passi.map(([r, t, ok, manca]) => `<a class="passo ${ok ? 'ok' : ''}" href="#${r}"><i>${ok ? icona('fatto') : ''}</i><span><b>${t}</b><small>${ok ? 'Pronto' : manca}</small></span>${icona('avanti')}</a>`).join('')}
     ${vecchio && (voci.length || recenti.length) ? `<a class="nota gialla" href="#backup">${S.app.ultimoBackup ? 'Il tuo backup ha più di due settimane.' : 'Non hai ancora fatto un backup.'} <b>Fallo ora</b></a>` : ''}
     ${invito ? '<button class="largo" id="installa">Installa sulla schermata Home</button>' : !installata() && !window.ANTEPRIMA ? '<p class="aiuto">Per installare l\'app: menu di Chrome, poi "Aggiungi a schermata Home".</p>' : ''}
-    <h2>In arrivo</h2><p>Render e preventivi.</p><a class="scelta" href="#guida"><b>Guida</b><span>Il manuale breve dell'app</span>${icona('avanti')}</a>`;
+    <h2>In arrivo</h2><p>I preventivi.</p><a class="scelta" href="#guida"><b>Guida</b><span>Il manuale breve dell'app</span>${icona('avanti')}</a>`;
   $('#nuovo', el).onclick = nuovoSopralluogo;
   if (invito) $('#installa', el).onclick = async () => { const i = invito; invito = null; await i.prompt(); disegna(); };
 }
@@ -69,7 +71,7 @@ async function disegna() {
   $('#menu').hidden = !avviata || !!intera;
   document.body.classList.toggle('intera', avviata && !!intera);
   $('#testata').innerHTML = `${window.ANTEPRIMA ? '<p class="fascia">Anteprima: usa dati di prova, non passeranno all\'app definitiva</p>' : ''}
-    ${avviata && madre && !intera ? `<a class="torna" href="#${madre}">${icona('indietro')} ${MENU.find(m => m[0] === madre)[1]}</a>` : ''}`;
+    ${avviata && madre && !intera && nome !== 'render' && nome !== 'confronto' ? `<a class="torna" href="#${madre}">${icona('indietro')} ${MENU.find(m => m[0] === madre)[1]}</a>` : ''}`;
   $('#menu').innerHTML = MENU.map(([r, t, i]) => `<a href="#${r}" ${r === (madre || nome) ? 'aria-current="page"' : ''}>${icona(i)}<span>${t}</span></a>`).join('');
   // Contenitore nuovo a ogni cambio: una schermata lenta non può scrivere sopra la successiva.
   const el = document.createElement('div');
@@ -94,6 +96,8 @@ function aggiornamenti() {
       document.body.append(b);
     };
     proponi();
+    // Un'app installata resta aperta per giorni: si controlla anche ogni volta che torna in primo piano.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); });
     r.addEventListener('updatefound', () => r.installing?.addEventListener('statechange', proponi));
   }).catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (ricarico) location.reload(); });

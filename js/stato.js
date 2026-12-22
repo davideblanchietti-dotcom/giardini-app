@@ -12,6 +12,7 @@ export const PREDEFINITI = {
     nota: "Il render è un'anteprima indicativa e non costituisce progetto esecutivo.",
   },
   gemini: { chiave: '', provata: 0 },
+  spese: { mesi: {} }, // render: numero e dollari per mese
   app: { avviata: false, passo: 0, tour: false, condizioniViste: false, ultimoBackup: 0 },
 };
 

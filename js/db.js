@@ -1,13 +1,14 @@
 // Archivio sul telefono (IndexedDB).
 const NOME = 'giardini-app';
-const ARCHIVI = ['impostazioni', 'listino', 'cantieri', 'foto', 'piante', 'vivai'];
+const ARCHIVI = ['impostazioni', 'listino', 'cantieri', 'foto', 'piante', 'vivai', 'render'];
 let promessa;
 
 function apri() {
   return promessa ??= new Promise((ok, no) => {
     // Versione 1: impostazioni e listino. Versione 2: anche cantieri e foto.
-    // Versione 3: anche piante e vivai (solo aggiunte e modifiche: il catalogo è nel programma). Gli archivi esistenti restano intatti.
-    const r = indexedDB.open(NOME, 3);
+    // Versione 3: anche piante e vivai (solo aggiunte e modifiche: il catalogo è nel programma).
+    // Versione 4: anche render. Gli archivi esistenti restano intatti.
+    const r = indexedDB.open(NOME, 4);
     r.onupgradeneeded = () => {
       const esistenti = r.result.objectStoreNames;
       if (!esistenti.contains('impostazioni')) r.result.createObjectStore('impostazioni');
@@ -15,6 +16,11 @@ function apri() {
       if (!esistenti.contains('cantieri')) r.result.createObjectStore('cantieri', { keyPath: 'id' });
       if (!esistenti.contains('foto')) r.result.createObjectStore('foto', { keyPath: 'id' }).createIndex('cantiere', 'cantiere');
       for (const nome of ['piante', 'vivai']) if (!esistenti.contains(nome)) r.result.createObjectStore(nome, { keyPath: 'id' });
+      if (!esistenti.contains('render')) {
+        const s = r.result.createObjectStore('render', { keyPath: 'id' });
+        s.createIndex('cantiere', 'cantiere');
+        s.createIndex('foto', 'foto');
+      }
     };
     r.onsuccess = () => {
       r.result.onversionchange = () => { r.result.close(); promessa = undefined; };
@@ -56,19 +62,30 @@ export const sostituisciListino = voci => transazione(['listino'], 'readwrite', 
 export const cantieri = () => transazione(['cantieri'], 'readonly', t => t.objectStore('cantieri').getAll());
 export const cantiere = id => transazione(['cantieri'], 'readonly', t => t.objectStore('cantieri').get(id));
 export const salvaCantiere = c => transazione(['cantieri'], 'readwrite', t => { t.objectStore('cantieri').put(c); });
-export const eliminaCantiere = id => transazione(['cantieri', 'foto'], 'readwrite', t => {
-  t.objectStore('cantieri').delete(id);
-  t.objectStore('foto').index('cantiere').openKeyCursor(id).onsuccess = e => {
+// Elimina da un archivio tutto ciò che è legato a un cantiere o a una foto.
+const eliminaLegati = (archivio, indice, id) => {
+  archivio.index(indice).openKeyCursor(id).onsuccess = e => {
     const c = e.target.result;
-    if (c) { t.objectStore('foto').delete(c.primaryKey); c.continue(); }
+    if (c) { archivio.delete(c.primaryKey); c.continue(); }
   };
+};
+export const eliminaCantiere = id => transazione(['cantieri', 'foto', 'render'], 'readwrite', t => {
+  t.objectStore('cantieri').delete(id);
+  eliminaLegati(t.objectStore('foto'), 'cantiere', id);
+  eliminaLegati(t.objectStore('render'), 'cantiere', id);
 });
 
 export const foto = id => transazione(['foto'], 'readonly', t => t.objectStore('foto').get(id));
 export const fotoDi = async cantiereId => (await transazione(['foto'], 'readonly', t => t.objectStore('foto').index('cantiere').getAll(cantiereId))).sort((a, b) => a.creata - b.creata);
 export const idFoto = () => transazione(['foto'], 'readonly', t => t.objectStore('foto').getAllKeys());
 export const salvaFoto = f => transazione(['foto'], 'readwrite', t => { t.objectStore('foto').put(f); });
-export const eliminaFoto = id => transazione(['foto'], 'readwrite', t => { t.objectStore('foto').delete(id); });
+export const eliminaFoto = id => transazione(['foto', 'render'], 'readwrite', t => { t.objectStore('foto').delete(id); eliminaLegati(t.objectStore('render'), 'foto', id); });
+
+export const render = id => transazione(['render'], 'readonly', t => t.objectStore('render').get(id));
+export const renderDi = async cantiereId => (await transazione(['render'], 'readonly', t => t.objectStore('render').index('cantiere').getAll(cantiereId))).sort((a, b) => b.creato - a.creato);
+export const idRender = () => transazione(['render'], 'readonly', t => t.objectStore('render').getAllKeys());
+export const salvaRender = r => transazione(['render'], 'readwrite', t => { t.objectStore('render').put(r); });
+export const eliminaRender = id => transazione(['render'], 'readwrite', t => { t.objectStore('render').delete(id); });
 
 export const pianteSalvate = () => transazione(['piante'], 'readonly', t => t.objectStore('piante').getAll());
 export const salvaPianta = p => transazione(['piante'], 'readwrite', t => { t.objectStore('piante').put(p); });

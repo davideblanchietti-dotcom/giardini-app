@@ -128,6 +128,7 @@ export function vistaCondizioni(el) {
 }
 
 export function vistaGemini(el) {
+  const mesi = Object.entries(S.spese.mesi).sort().reverse();
   const g = S.gemini;
   el.innerHTML = `<h1>Render con Gemini</h1>
     <p>Per creare i render serve una tua chiave di Google. Si può aggiungere anche più avanti.</p>
@@ -137,6 +138,7 @@ export function vistaGemini(el) {
     <label class="spunta"><input type="checkbox" id="vedi"> Mostra la chiave</label>
     <button class="largo" id="prova" ${window.ANTEPRIMA ? 'disabled' : ''}>Prova connessione</button>
     <div id="esito" aria-live="polite">${window.ANTEPRIMA ? '<p class="nota gialla">In questa anteprima la chiave non si può inserire. Funzionerà nell\'app installata.</p>' : g.provata ? `<p class="nota verde">Ultima prova riuscita: ${dataIt(g.provata)}</p>` : ''}</div>
+    ${mesi.length ? `<h2>Spesa per i render</h2><dl>${mesi.map(([m, v]) => `<div><dt>${new Date(m + '-15').toLocaleDateString('it-IT', { month: 'long', year: 'numeric' })}</dt><dd>${v.n} render, circa ${new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol' }).format(v.usd)}</dd></div>`).join('')}</dl><p class="aiuto">Calcolata con i prezzi di Google di dicembre 2026, senza tasse. Il conto esatto è in Google AI Studio.</p>` : ''}
     <p class="aiuto">La chiave resta solo su questo telefono. Viene inviata soltanto a Google e non entra nel file di backup.</p>`;
   $('#vedi', el).onchange = e => { $('#chiave', el).type = e.target.checked ? 'text' : 'password'; };
   $('#chiave', el).oninput = e => { g.chiave = e.target.value.replace(/\s/g, ''); g.provata = 0; salva('gemini'); $('#esito', el).innerHTML = ''; };

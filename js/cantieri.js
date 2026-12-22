@@ -1,4 +1,5 @@
-import { cantieri, cantiere, salvaCantiere, eliminaCantiere, fotoDi, salvaFoto } from './db.js';
+import { cantieri, cantiere, salvaCantiere, eliminaCantiere, fotoDi, salvaFoto, renderDi } from './db.js';
+import { scegliFotoRender, schedina } from './render.js';
 import { ELEMENTI, LAVORI, RISCHI, SOLE, superficie, quantita, quanto, misuraBreve } from './misure.js';
 import { $, $$, esc, avviso, chiedi, finestra, scegliFile, fotoRidotta, nuovoId, icona, dataIt } from './util.js';
 
@@ -57,7 +58,7 @@ const testo = (k, etichetta, valore, attr = '') => `<label class="campo"><span>$
 export async function vistaCantiere(el, id) {
   const c = id && await cantiere(id);
   if (!c) { el.innerHTML = '<h1>Cantiere non trovato</h1><p>Forse è stato eliminato. <a href="#cantieri">Torna ai cantieri</a></p>'; return; }
-  const foto = await fotoDi(id);
+  const foto = await fotoDi(id), render = await renderDi(id);
   const forme = foto.flatMap((f, i) => f.forme.map(x => ({ ...x, foto: i + 1 })));
   const segnalati = Object.keys(RISCHI).filter(k => c.rischi[k]).length + (c.altriRischi ? 1 : 0);
 
@@ -67,6 +68,7 @@ export async function vistaCantiere(el, id) {
     <div id="lavoro" aria-live="polite"></div>
     ${foto.length ? `<div class="foto">${foto.map((f, i) => `<a href="#foto-${esc(f.id)}"><img src="${esc(f.miniatura)}" alt="Foto ${i + 1}"><span>Foto ${i + 1}${f.forme.length ? `, ${f.forme.length} ${f.forme.length === 1 ? 'zona' : 'zone'}` : ''}</span></a>`).join('')}</div>
       <p class="aiuto">Tocca una foto per disegnare le zone e mettere le misure.</p>` : '<p class="vuoto">Scatta la prima foto del giardino.</p>'}
+    ${foto.length ? `<h2>Render</h2>${render.length ? `<div class="foto">${render.map(schedina).join('')}</div>` : ''}<button class="largo" id="render">Crea un render</button>` : ''}
     <details ${forme.length ? 'open' : ''}><summary>Misure e lavori (${forme.length})</summary>${riepilogo(forme)}</details>
     <details><summary>Rischi e vincoli${segnalati ? ` (${segnalati})` : ''}</summary>
       ${Object.entries(RISCHI).map(([k, n]) => `<label class="spunta"><input type="checkbox" data-rischio="${k}" ${c.rischi[k] ? 'checked' : ''}> ${n}</label>
@@ -121,8 +123,9 @@ export async function vistaCantiere(el, id) {
   };
   $('#scatta', el).onclick = () => aggiungi({ fotocamera: true });
   $('#galleria', el).onclick = () => aggiungi({ multiplo: true });
+  if (foto.length) $('#render', el).onclick = () => scegliFotoRender(id);
   $('#elimina', el).onclick = async () => {
-    if (!await chiedi('Eliminare il cantiere?', `Spariranno i dati di "${c.cliente.nome}", ${foto.length} foto e ${forme.length} zone misurate. Non si può annullare.`, 'Elimina', true)) return;
+    if (!await chiedi('Eliminare il cantiere?', `Spariranno i dati di "${c.cliente.nome}", ${foto.length} foto, ${forme.length} zone misurate e ${render.length} render. Non si può annullare.`, 'Elimina', true)) return;
     await eliminaCantiere(id);
     avviso('Cantiere eliminato');
     location.hash = 'cantieri';
