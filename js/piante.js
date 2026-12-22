@@ -25,7 +25,7 @@ const semplice = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\
 const vociDi = (p, voci) => { const b = semplice(p.botanico); return b ? voci.filter(v => v.categoria === 'piante' && (semplice(v.botanico) === b || semplice(v.botanico).startsWith(b + ' '))) : []; };
 const metri = m => m < 1 ? `${Math.round(m * 100)} cm` : `${String(m).replace('.', ',')} m`;
 const altezza = p => p.max ? (p.min && p.min !== p.max ? `${metri(p.min)} - ${metri(p.max)}` : metri(p.max)) : '';
-const ritratto = p => p.foto ? `<img src="${esc(p.foto)}" alt="${esc(p.nome)}">` : `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 35V17M20 23c-9 0-12-6-12-13 8 0 12 5 12 13zm0 4c0-8 4-12 12-12 0 8-4 12-12 12z"/></svg>`;
+const ritratto = p => p.foto || p.immagine ? `<img src="${esc(p.foto || p.immagine)}" alt="${esc(p.nome)}" loading="lazy">` : `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 35V17M20 23c-9 0-12-6-12-13 8 0 12 5 12 13zm0 4c0-8 4-12 12-12 0 8-4 12-12 12z"/></svg>`;
 
 const filtri = { q: '', uso: '', luce: '', foglia: '', altezza: '', cura: '', secco: false, mie: false };
 
@@ -68,7 +68,8 @@ export async function vistaPianta(el, id) {
   const clima = climaTorino(p.zone);
   el.innerHTML = `<h1>${esc(p.nome)}</h1><p class="botanico">${esc(p.botanico)}</p>
     <div class="ritratto">${ritratto(p)}</div>
-    <div class="azioni"><button class="secondario" id="foto">${p.foto ? 'Cambia foto' : 'Aggiungi una foto'}</button></div>
+    ${p.immagine && !p.foto ? `<p class="aiuto">Foto: <a href="${esc(p.origine)}" target="_blank" rel="noopener">${esc(p.autore)}, iNaturalist</a>, ${p.by ? '<a href="https://creativecommons.org/licenses/by/4.0/deed.it" target="_blank" rel="noopener">CC BY 4.0</a>' : '<a href="https://creativecommons.org/publicdomain/zero/1.0/deed.it" target="_blank" rel="noopener">CC0</a>'}, ritagliata.</p>` : ''}
+    <div class="azioni"><button class="secondario" id="foto">${p.foto ? 'Cambia foto' : 'Metti una tua foto'}</button>${p.foto ? '<button class="testo rosso" id="togliFoto">Togli foto</button>' : ''}</div>
     ${clima ? `<p class="nota ${clima.startsWith('Adatta') ? 'verde' : 'gialla'}">${clima}</p>` : ''}
     ${p.tossica ? '<p class="nota rossa">Tossica se ingerita: attenzione con bambini e animali.</p>' : ''}
     <dl>${riga('Uso', elenco(USI, p.usi))}${riga('Esposizione', elenco(LUCE, p.luce))}${riga('Foglia', FOGLIA[p.foglia])}${riga('Altezza adulta', altezza(p))}${riga('Fiori', p.fiori)}
@@ -98,6 +99,10 @@ export async function vistaPianta(el, id) {
     const file = await scegliFile('image/*');
     if (!file) return;
     try { if (await registra({ foto: await immagineRidotta(file, 900, 'image/jpeg') })) { avviso('Foto salvata'); rifai(); } } catch (e) { avviso(e.message, 'errore'); }
+  };
+  if (p.foto) $('#togliFoto', el).onclick = async () => {
+    if (!await chiedi('Togliere la tua foto?', p.immagine ? 'Tornerà la foto del catalogo.' : 'La pianta resterà senza foto.', 'Togli', true)) return;
+    if (await registra({ foto: undefined })) rifai();
   };
   $$('[data-v]', el).forEach(b => b.onclick = () => modificaVoce(mie[b.dataset.v], voci, rifai));
   $('#listino', el).onclick = () => modificaVoce(null, voci, rifai, {

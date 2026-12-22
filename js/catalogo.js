@@ -76,10 +76,70 @@ jasminum-nudiflorum|Gelsomino d'inverno|Jasminum nudiflorum|ra|SM|C|1.2-4.6|b|1|
 hydrangea-petiolaris|Ortensia rampicante|Hydrangea petiolaris|r|MO|C|9-18|b|1|4a-8b|bianchi, inizio-metà estate|1|60-80 cm;20
 `;
 
+// Foto da iNaturalist Open Data, ritagliate e ridotte: pianta | numero della foto | autore | licenza (by: CC BY 4.0, vuoto: CC0)
+const FOTO = Object.fromEntries(`
+prunus-laurocerasus|279020392|Lauren Ware|by
+photinia-x-fraseri|163145310|Jaime González|by
+carpinus-betulus|123851060|Donald Davesne|by
+buxus-sempervirens|302086422|Justin|
+taxus-baccata|54881914|Stephen James McWilliam|
+viburnum-tinus|252242411|Zoe Coombes|by
+pyracantha-coccinea|97774522|Natasha Haggard|by
+nandina-domestica|200686015|Dave Richardson|by
+ilex-aquifolium|29558048|Harry Podschwit|by
+euonymus-japonicus|114517045|Stephen James McWilliam|
+hydrangea-macrophylla|192966393|safiyyah hattas|by
+hydrangea-paniculata|307019999|Светлана Князева|by
+hydrangea-quercifolia|76368949|Evelyn Davis|by
+camellia-japonica|258046965|Ellen Bidulka|by
+spiraea-japonica|160041145|Yves Bas|by
+forsythia-x-intermedia|119020420|jay simpson|by
+hibiscus-syriacus|316408841|Joseph Thompson|by
+abelia-x-grandiflora|280247823|donwerth-chikamatsu|by
+cornus-alba|117928739|Pavel Kacl|by
+weigela-florida|197956010|Karim Haddad|by
+rosa-rugosa|237370999|Dr. Sven Gippner|by
+lavandula-angustifolia|302853334|Shirley Morrison|
+salvia-nemorosa|209318462|Jonathan Hughes|
+hosta|19804133|Nina Filippova|by
+hemerocallis|142768645|Scott Pruitt|by
+pennisetum-alopecuroides|243496228|Takaaki Hattori|by
+miscanthus-sinensis|177544442|葉子|
+echinacea-purpurea|147048036|hawkbander|by
+nepeta-x-faassenii|280776966|aleconinaturalist|by
+heuchera|272385116|Barb Hauck-Mah|
+hylotelephium-spectabile|318268279|Juvia Heuchert|by
+vinca-minor|266078521|Sandy Wolkenberg|by
+pachysandra-terminalis|174028590|Andrew Conboy|by
+ajuga-reptans|66688242|John Brown|
+hedera-helix|97998696|Andrew GottWorth|by
+cotoneaster-dammeri|299941271|Drew Hillier|
+hypericum-calycinum|210098813|mteeter|by
+thymus-serpyllum|83583996|Jens-Christian Svenning|by
+juniperus-horizontalis|290040476|John Gaskin|
+acer-palmatum|249644969|Samuele Papeschi|by
+lagerstroemia-indica|155069261|Neli Kanonerova|by
+betula-pendula|277464680|pete_gateley|
+acer-campestre|191516551|Steven Cross|
+magnolia-grandiflora|81489679|Luke Wildfire|by
+magnolia-x-soulangeana|183118932|Codrin Bucur|by
+cercis-siliquastrum|71171187|janapar|by
+liquidambar-styraciflua|163997641|Navin Sasikumar|by
+tilia-cordata|42062739|aberkov|by
+prunus-serrulata|15066105|Murielle Desrois|
+ginkgo-biloba|40565117|Kim, Hyun-tae|by
+trachelospermum-jasminoides|67978316|S. Zogg|
+wisteria-sinensis|72887013|David Ashcroft|by
+clematis|7513617|Ana Ka'ahanui|by
+parthenocissus-tricuspidata|23116661|Crap Fou|by
+jasminum-nudiflorum|251012093|Oisín|by
+hydrangea-petiolaris|135973715|Rush A.|by
+`.trim().split('\n').map(r => r.split('|')).map(([id, numero, autore, by]) => [id, { immagine: `img/piante/${id}.webp`, autore, by: !!by, origine: `https://www.inaturalist.org/photos/${numero}` }]));
+
 export const CATALOGO = PIANTE.trim().split('\n').map(riga => {
   const [fonte, nome, botanico, usi, luce, foglia, alt, cura, secco, zone, fiori, tossica, stima] = riga.split('|');
   const [min, max] = alt.split('-').map(Number), [formato, prezzo] = stima.split(';');
-  return { id: fonte, fonte, nome, botanico, usi: [...usi].map(x => U[x]), luce: [...luce].map(x => L[x]), foglia: F[foglia], min, max, cura: C[cura], secco: !!secco, zone, fiori, tossica: !!tossica, formato, stima: Number(prezzo) };
+  return { id: fonte, fonte, nome, botanico, usi: [...usi].map(x => U[x]), luce: [...luce].map(x => L[x]), foglia: F[foglia], min, max, cura: C[cura], secco: !!secco, zone, fiori, tossica: !!tossica, formato, stima: Number(prezzo), ...FOTO[fonte] };
 });
 
 // Torino e pianura: zone 7b-8a. Dice se una pianta è al limite.
