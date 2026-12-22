@@ -1,8 +1,9 @@
 // Backup su file. Una riga per ogni parte, così anche molte foto non riempiono la memoria:
 // riga 1: dati, listino e cantieri. Righe seguenti: una foto ciascuna.
 import { S, salva, PREDEFINITI, caricaStato } from './stato.js';
-import { vociListino, cantieri, idFoto, foto as leggiFoto, ripristinaTutto } from './db.js';
+import { vociListino, cantieri, idFoto, foto as leggiFoto, pianteSalvate, vivaiSalvati, ripristinaTutto } from './db.js';
 import { CATEGORIE } from './dati.js';
+import { USI, LUCE, FOGLIA, CURA } from './catalogo.js';
 import { ELEMENTI, LAVORI, FORME, RISCHI, SOLE } from './misure.js';
 import { $, avviso, chiedi, salvaFile, scegliFile, dataIt } from './util.js';
 
@@ -20,7 +21,7 @@ export function vistaBackup(el) {
     b.disabled = true;
     try {
       const chiavi = await idFoto();
-      const testa = { app: 'giardini', versione: 2, creato: new Date().toISOString(), foto: chiavi.length, impostazioni: Object.fromEntries(CHIAVI.map(k => [k, S[k]])), listino: await vociListino(), cantieri: await cantieri() };
+      const testa = { app: 'giardini', versione: 3, creato: new Date().toISOString(), foto: chiavi.length, impostazioni: Object.fromEntries(CHIAVI.map(k => [k, S[k]])), listino: await vociListino(), cantieri: await cantieri(), piante: await pianteSalvate(), vivai: await vivaiSalvati() };
       const parti = [new Blob([JSON.stringify(testa)])];
       for (const [i, id] of chiavi.entries()) {
         b.textContent = `Preparo la foto ${i + 1} di ${chiavi.length}…`;
@@ -92,7 +93,7 @@ const codice = v => { if (typeof v !== 'string' || !/^[\w-]+$/.test(v)) throw ne
 const uno = (mappa, v, altrimenti = '') => Object.hasOwn(mappa, v) ? v : altrimenti;
 
 function controllaTesta(d) {
-  if (d?.app !== 'giardini' || ![1, 2].includes(d.versione) || !Array.isArray(d.listino)) throw new Error('formato');
+  if (d?.app !== 'giardini' || ![1, 2, 3].includes(d.versione) || !Array.isArray(d.listino)) throw new Error('formato');
   const impostazioni = {};
   for (const k of CHIAVI) {
     impostazioni[k] = structuredClone(PREDEFINITI[k]);
@@ -109,7 +110,7 @@ function controllaTesta(d) {
     return { id: v.id, categoria: v.categoria, gruppo: txt(v.gruppo), nome: v.nome, botanico: txt(v.botanico), unita: txt(v.unita) || 'pezzo', costo: v.costo,
       ricarico: num(v.ricarico), iva: num(v.iva), note: txt(v.note), daVerificare: !!v.daVerificare };
   }) };
-  if (d.versione === 2) {
+  if (d.versione >= 2) {
     archivi.cantieri = d.cantieri.map(c => ({
       id: codice(c.id), cliente: { nome: txt(c.cliente?.nome) || 'Senza nome', telefono: txt(c.cliente?.telefono), email: txt(c.cliente?.email), cf: txt(c.cliente?.cf) },
       indirizzo: txt(c.indirizzo), note: txt(c.note), sole: uno(SOLE, c.sole), altriRischi: txt(c.altriRischi),
@@ -117,6 +118,16 @@ function controllaTesta(d) {
       creato: num(c.creato) ?? Date.now(), aggiornato: num(c.aggiornato) ?? Date.now(),
     }));
     archivi.foto = [];
+  }
+  if (d.versione >= 3) {
+    const scelte = (mappa, v) => (Array.isArray(v) ? v : []).filter(k => Object.hasOwn(mappa, k));
+    archivi.piante = d.piante.map(p => ({
+      id: codice(p.id), stato: txt(p.stato), vivaio: txt(p.vivaio), appunti: txt(p.appunti), vista: num(p.vista) ?? 0,
+      ...(/^data:image\/jpeg;base64,/.test(p.foto) ? { foto: p.foto } : {}),
+      ...(p.tua ? { tua: true, nome: txt(p.nome) || 'Senza nome', botanico: txt(p.botanico), usi: scelte(USI, p.usi), luce: scelte(LUCE, p.luce), foglia: uno(FOGLIA, p.foglia), cura: uno(CURA, p.cura),
+        min: num(p.min), max: num(p.max), fiori: txt(p.fiori), zone: txt(p.zone), secco: !!p.secco, tossica: !!p.tossica } : {}),
+    }));
+    archivi.vivai = d.vivai.map(v => ({ id: codice(v.id), ...Object.fromEntries(['nome', 'prov', 'indirizzo', 'telefono', 'sito', 'vende', 'note', 'fonte', 'email'].map(k => [k, txt(v[k])])), sicuro: v.sicuro !== false, tolto: !!v.tolto }));
   }
   const t = Date.parse(d.creato);
   return { impostazioni, archivi, attese: d.foto, quando: Number.isNaN(t) ? 'giorno sconosciuto' : dataIt(t) };

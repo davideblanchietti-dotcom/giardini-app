@@ -5,16 +5,18 @@ import { vistaImpostazioni, vistaDati, vistaCarta, vistaCondizioni, vistaGemini 
 import { vistaBackup } from './backup.js';
 import { vistaCantieri, vistaCantiere, nuovoSopralluogo, rigaCantiere } from './cantieri.js';
 import { vistaFoto } from './foto.js';
+import { vistaPiante, vistaPianta, vistaVivai } from './piante.js';
 import { vistaGuida, primoAvvio, tour } from './guida.js';
 import { $, icona } from './util.js';
 
 const VISTE = {
-  home: [vistaHome], listino: [vistaListino], azienda: [vistaImpostazioni], guida: [vistaGuida],
+  home: [vistaHome], listino: [vistaListino], azienda: [vistaImpostazioni], guida: [vistaGuida, 'azienda'],
   dati: [vistaDati, 'azienda'], carta: [vistaCarta, 'azienda'], condizioni: [vistaCondizioni, 'azienda'],
   gemini: [vistaGemini, 'azienda'], backup: [vistaBackup, 'azienda'],
+  piante: [vistaPiante], pianta: [vistaPianta, 'piante'], vivai: [vistaVivai, 'piante'],
   cantieri: [vistaCantieri], cantiere: [vistaCantiere, 'cantieri'], foto: [vistaFoto, 'cantieri', true], // true: a tutto schermo
 };
-const MENU = [['home', 'Home', 'casa'], ['cantieri', 'Cantieri', 'cantieri'], ['listino', 'Listino', 'listino'], ['azienda', 'Azienda', 'azienda'], ['guida', 'Guida', 'guida']];
+const MENU = [['home', 'Home', 'casa'], ['cantieri', 'Cantieri', 'cantieri'], ['piante', 'Piante', 'piante'], ['listino', 'Listino', 'listino'], ['azienda', 'Azienda', 'azienda']];
 const DISEGNO = `<svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
   <rect width="360" height="150" fill="#2f7a4d"/><path d="M0 0h118v58H0z" fill="#f3efe4"/><path d="M0 0h104v44H0z" fill="#c8543a"/><path d="M0 22h104M52 0v44" stroke="#8f3524" stroke-width="2"/>
   <path d="M118 0h56v58h-56z" fill="#d9cfb8"/><path d="M118 19h56M118 39h56M137 0v58M156 0v58" stroke="#b9ac8d"/>
@@ -54,7 +56,7 @@ async function vistaHome(el) {
     ${passi.map(([r, t, ok, manca]) => `<a class="passo ${ok ? 'ok' : ''}" href="#${r}"><i>${ok ? icona('fatto') : ''}</i><span><b>${t}</b><small>${ok ? 'Pronto' : manca}</small></span>${icona('avanti')}</a>`).join('')}
     ${vecchio && (voci.length || recenti.length) ? `<a class="nota gialla" href="#backup">${S.app.ultimoBackup ? 'Il tuo backup ha più di due settimane.' : 'Non hai ancora fatto un backup.'} <b>Fallo ora</b></a>` : ''}
     ${invito ? '<button class="largo" id="installa">Installa sulla schermata Home</button>' : !installata() && !window.ANTEPRIMA ? '<p class="aiuto">Per installare l\'app: menu di Chrome, poi "Aggiungi a schermata Home".</p>' : ''}
-    <h2>In arrivo</h2><p>Catalogo delle piante, render e preventivi.</p>`;
+    <h2>In arrivo</h2><p>Render e preventivi.</p><a class="scelta" href="#guida"><b>Guida</b><span>Il manuale breve dell'app</span>${icona('avanti')}</a>`;
   $('#nuovo', el).onclick = nuovoSopralluogo;
   if (invito) $('#installa', el).onclick = async () => { const i = invito; invito = null; await i.prompt(); disegna(); };
 }

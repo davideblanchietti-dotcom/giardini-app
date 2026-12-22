@@ -158,6 +158,7 @@ const PERCORSI = {
   indietro: '<path d="m15 5-7 7 7 7"/>',
   fatto: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   cantieri: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  piante: '<path d="M12 21v-9M12 14c-5 0-7-3.5-7-8 5 0 7 3 7 8zm0 2c0-4.5 2.5-7 7-7 0 4.5-2.5 7-7 7z"/>',
   foto: '<path d="M4 8h4l1.5-2.5h5L16 8h4v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   piu: '<path d="M12 5v14M5 12h14"/>',
 };

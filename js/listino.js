@@ -81,8 +81,8 @@ export function listinoVuoto(el, dopo = () => vistaListino(el)) {
 
 const opzioni = (coppie, scelto) => coppie.map(([k, n]) => `<option value="${esc(k)}" ${String(k) === String(scelto ?? '') ? 'selected' : ''}>${esc(n)}</option>`).join('');
 
-function modificaVoce(voce, voci, dopo) {
-  const v = voce || { categoria, gruppo: '', nome: '', botanico: '', unita: categoria === 'manodopera' ? 'ora' : categoria === 'mezzi' ? 'giorno' : 'pezzo', costo: null, ricarico: null, iva: null, note: '' };
+export function modificaVoce(voce, voci, dopo, modello = {}) {
+  const v = voce || { categoria, gruppo: '', nome: '', botanico: '', unita: categoria === 'manodopera' ? 'ora' : categoria === 'mezzi' ? 'giorno' : 'pezzo', costo: null, ricarico: null, iva: null, note: '', ...modello };
   const unita = { ...UNITA, ...(UNITA[v.unita] ? {} : { [v.unita]: v.unita }) };
   const aliquote = [['', `Predefinita (${perCampo(S.condizioni.iva)}%)`], [22, '22%'], [10, '10%']];
   if (v.iva != null && ![10, 22].includes(v.iva)) aliquote.push([v.iva, `${perCampo(v.iva)}%`]);
@@ -111,7 +111,7 @@ function modificaVoce(voce, voci, dopo) {
     ...v, id: v.id || nuovoId(), nome: f.nome.value.trim(), categoria: f.categoria.value, gruppo: f.gruppo.value.trim(),
     botanico: f.categoria.value === 'piante' ? f.botanico.value.trim() : '', unita: f.unita.value,
     costo: numero(f.costo.value), ricarico: numero(f.ricarico.value), iva: f.iva.value === '' ? null : Number(f.iva.value),
-    note: f.note.value.trim(), daVerificare: false,
+    note: f.note.value.trim(), daVerificare: modello.costo != null && numero(f.costo.value) === modello.costo, // stima lasciata com'era
   });
   const aggiorna = () => {
     const n = leggiVoce();

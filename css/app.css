@@ -129,3 +129,19 @@ button.chiaro { background: var(--giallo); border-color: var(--giallo); color: #
 .tela circle { fill: #fff; stroke: #14452f; }
 .consiglio { margin: 0; padding: 10px 16px 4px; text-align: center; font-weight: 600; }
 .attrezzi { display: flex; gap: 8px; padding: 8px 12px 12px; } .attrezzi button { flex: 1; padding: 8px; line-height: 1.15; } .attrezzi button:not(.secondario):not(:disabled) { background: var(--giallo); border-color: var(--giallo); color: #14201a; }
+
+/* Piante e vivai */
+.bottone { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; margin-bottom: 12px; border: 2px solid var(--verde); border-radius: 12px; font-weight: 650; text-decoration: none; }
+.pianta { display: flex; align-items: center; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--linea); color: var(--testo); text-decoration: none; }
+.pianta > span { flex: 1; } .pianta span > * { display: block; } .pianta b { font-size: 18px; } .pianta i, .botanico { color: var(--grigio); font-style: italic; }
+.pianta > img, .pianta > svg:first-child { width: 68px; height: 68px; border-radius: 10px; object-fit: cover; flex: none; }
+.pianta > svg:first-child, .ritratto svg { background: var(--verde-chiaro); fill: #57a566; stroke: var(--verde); stroke-width: 1.5; stroke-linejoin: round; }
+.pianta em, .vivaio em { font-style: normal; font-size: 14px; font-weight: 650; width: fit-content; padding: 1px 8px; border-radius: 5px; background: var(--verde-chiaro); }
+.vivaio em { background: var(--giallo); }
+.ritratto img, .ritratto svg { display: block; width: 100%; height: 240px; object-fit: cover; border-radius: 12px; }
+.ritratto svg { height: 130px; }
+dl { margin: 8px 0; } dl div { display: grid; grid-template-columns: 130px 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--linea); } dt { color: var(--grigio); } dd { margin: 0; font-weight: 600; }
+.due { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .due fieldset { margin: 0 0 12px; }
+.vivaio { padding: 4px 0 8px; border-bottom: 1px solid var(--linea); } .vivaio h3 { font-size: 19px; margin-top: 14px; } .vivaio p { margin: 0; } .vivaio p a { display: inline-flex; align-items: center; min-height: 44px; }
+.riga { display: flex; justify-content: space-between; align-items: center; }
+#conta { display: flex; align-items: center; justify-content: space-between; min-height: 54px; margin: 0; font-weight: 650; }

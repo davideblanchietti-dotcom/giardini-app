@@ -37,7 +37,7 @@ const tra = (min, max) => v => { const n = numero(v); return n === null || !(n >
 
 export function vistaImpostazioni(el) {
   const righe = [['dati', 'Dati azienda', 'Ragione sociale, P.IVA, contatti, IBAN, logo'], ['carta', 'Carta intestata', 'Colori, piè di pagina o il tuo modello'],
-    ['condizioni', 'Prezzi e condizioni', 'Ricarico, IVA, sconto, pagamento, validità'], ['gemini', 'Render con Gemini', 'Chiave API e prova connessione'], ['backup', 'Backup e ripristino', 'Salva i dati in un file']];
+    ['condizioni', 'Prezzi e condizioni', 'Ricarico, IVA, sconto, pagamento, validità'], ['gemini', 'Render con Gemini', 'Chiave API e prova connessione'], ['backup', 'Backup e ripristino', 'Salva i dati in un file'], ['guida', 'Guida', 'Il manuale breve e il giro dell\'app']];
   el.innerHTML = `<h1>Azienda</h1>${righe.map(([r, t, s]) => `<a class="scelta" href="#${r}"><b>${t}</b><span>${s}</span>${icona('avanti')}</a>`).join('')}`;
 }
 

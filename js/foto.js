@@ -244,7 +244,7 @@ async function scegliVoce(lavoro, fatto) {
       const testa = v.gruppo !== g ? `<h3>${esc(v.gruppo || CATEGORIE[v.categoria])}</h3>` : '';
       g = v.gruppo;
       return `${testa}<button type="button" class="voce" data-v="${esc(v.id)}"><span><b>${esc(v.nome)}</b>${v.botanico ? `<i>${esc(v.botanico)}</i>` : ''}</span><small>${esc(v.unita)}</small></button>`;
-    }).join('') || `<p class="vuoto">${voci.length ? 'Nessuna voce trovata.' : 'Il listino non ha ancora materiali o piante.'}</p>`)
+    }).join('') || `<p class="vuoto">${voci.length ? 'Nessuna voce trovata. Una pianta nuova si aggiunge dalla sezione Piante.' : 'Il listino non ha ancora materiali o piante.'}</p>`)
       + (adatte.length ? '<p class="aiuto">Vedi le voci adatte a questo lavoro. Per le altre usa la ricerca.</p>' : lista.length > 100 ? '<p class="aiuto">Ce ne sono altre: usa la ricerca.</p>' : '');
   };
   elenca();

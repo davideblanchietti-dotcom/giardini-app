@@ -1,13 +1,13 @@
 // Conserva l'app sul telefono, così si apre anche senza rete.
 // A ogni pubblicazione va cambiata VERSIONE.
-const VERSIONE = '1.2.0';
+const VERSIONE = '1.3.0';
 const PREFISSO = 'giardini-app-';
 const CACHE = PREFISSO + VERSIONE;
 const FILE = [
   './', 'index.html', 'config.js', 'manifest.webmanifest', 'css/app.css', 'font/archivo.woff2',
   'js/app.js', 'js/db.js', 'js/util.js', 'js/dati.js', 'js/stato.js', 'js/listino.js',
   'js/impostazioni.js', 'js/carta.js', 'js/scambio.js', 'js/guida.js',
-  'js/backup.js', 'js/cantieri.js', 'js/foto.js', 'js/misure.js',
+  'js/backup.js', 'js/cantieri.js', 'js/foto.js', 'js/misure.js', 'js/catalogo.js', 'js/piante.js',
   'vendor/exceljs.min.js', 'vendor/pdf.min.mjs', 'vendor/pdf.worker.min.mjs',
   'icone/icona-192.png', 'icone/icona-512.png', 'icone/icona-maschera-512.png',
 ];

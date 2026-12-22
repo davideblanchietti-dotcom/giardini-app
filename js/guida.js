@@ -8,9 +8,9 @@ import { $, esc, finestra } from './util.js';
 const TOUR = [
   ['Home', 'Qui vedi cosa manca per completare la configurazione e se è ora di fare un backup.'],
   ['Cantieri', 'Un cantiere per ogni sopralluogo: cliente, foto con le misure, rischi e riepilogo dei lavori.'],
+  ['Piante', 'Il catalogo con i filtri, le piante che aggiungi tu e l\'elenco dei vivai.'],
   ['Listino', 'Manodopera, mezzi, materiali e piante. Per ogni voce scrivi quanto costa a te: il prezzo al cliente lo calcola l\'app.'],
-  ['Azienda', 'I tuoi dati, il logo, la carta intestata, le condizioni di vendita, la chiave per i render e il backup.'],
-  ['Guida', 'Il manuale breve. Da lì puoi rivedere questo giro quando vuoi.'],
+  ['Azienda', 'I tuoi dati, il logo, la carta intestata, le condizioni di vendita, la chiave per i render, il backup e la guida, da cui puoi rivedere questo giro.'],
 ];
 
 export function tour() {
@@ -38,6 +38,9 @@ const MANUALE = [
   ['Disegnare sulla foto', 'Apri una foto e tocca "Area" per prato, aiuola o patio, oppure "Linea" per siepe, bordura o vialetto. Tocca gli angoli uno per volta e premi "Fatto". I punti si possono trascinare. Con due dita ingrandisci.'],
   ['Inserire le misure', 'Le misure le prendi tu con il metro: la foto non basta per calcolarle. Scrivi lunghezza e larghezza e l\'app calcola la superficie. Se la forma è irregolare scegli "Altra forma" e scrivi i metri quadri.'],
   ['Stessa zona in due foto', 'Se disegni due volte lo stesso prato, nella seconda foto spunta "Già misurata in un\'altra foto": così non viene contato due volte.'],
+  ['Scegliere le piante', 'In Piante filtra per uso, esposizione, altezza e altro. Apri una scheda e tocca "Aggiungi al listino" per metterla tra i materiali che scegli nelle zone delle foto. Il prezzo indicativo è una stima: correggilo con quello del vivaio.'],
+  ['Aggiungere una tua pianta', 'In Piante tocca "Tua pianta". Basta il nome, il resto serve per i filtri. Puoi aggiungere anche la foto, la disponibilità e il vivaio dove la trovi.'],
+  ['Tenere aggiornati i vivai', 'In Piante tocca "Vivai". Puoi correggere i contatti, scrivere note come sconti e orari, aggiungere vivai o toglierli.'],
   ['Mettere i prezzi giusti', 'Nel listino tocca una voce, scrivi il costo che paghi tu senza IVA e salva. L\'etichetta "Da verificare" sparisce. Il prezzo al cliente è il costo più il ricarico.'],
   ['Come funziona il ricarico', 'Il ricarico generale e quello per le piante si impostano in Azienda, "Prezzi e condizioni". Se una voce ha un ricarico suo, vale quello. Il cliente non vede mai la percentuale.'],
   ['Alzare o abbassare tutti i prezzi', 'In fondo al listino tocca "Alza o abbassa i prezzi", scegli la categoria e la percentuale. Vedi il risultato prima di confermare e puoi tornare indietro subito dopo.'],
