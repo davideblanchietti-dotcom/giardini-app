@@ -6,8 +6,8 @@ import { listinoVuoto } from './listino.js';
 import { $, esc, finestra, VERSIONE } from './util.js';
 
 const TOUR = [
-  ['Home', 'Qui vedi cosa manca per completare la configurazione e se è ora di fare un backup.'],
-  ['Cantieri', 'Un cantiere per ogni sopralluogo: cliente, foto con le misure, rischi e riepilogo dei lavori.'],
+  ['Home', 'Qui vedi cosa manca per completare la configurazione e se è ora di fare un backup. Da qui apri anche l\'archivio dei preventivi.'],
+  ['Cantieri', 'Un cantiere per ogni sopralluogo: cliente, foto con le misure, rischi e riepilogo dei lavori. Da qui crei render e preventivi.'],
   ['Piante', 'Il catalogo con i filtri, le piante che aggiungi tu e l\'elenco dei vivai.'],
   ['Listino', 'Manodopera, mezzi, materiali e piante. Per ogni voce scrivi quanto costa a te: il prezzo al cliente lo calcola l\'app.'],
   ['Azienda', 'I tuoi dati, il logo, la carta intestata, le condizioni di vendita, la chiave per i render, il backup e la guida, da cui puoi rivedere questo giro.'],
@@ -41,6 +41,10 @@ const MANUALE = [
   ['Creare un render', 'Apri il cantiere e tocca "Crea un render". Prima disegna le zone e scegli piante e materiali: il render usa quelli. Prova con la bozza veloce, che costa pochi centesimi, e fai la versione finale quando il risultato ti piace.'],
   ['Correggere un render', 'Apri il render, scrivi che cosa cambiare con parole semplici, per esempio "togli la siepe a sinistra", e tocca "Applica la correzione". Ogni correzione è un nuovo render e ha un costo. Quello di prima resta.'],
   ['Fare un fotomontaggio a mano', 'Funziona anche senza rete e senza chiave. Dalla pagina del render tocca "Fotomontaggio a mano", aggiungi le piante e trascinale. Le piante sono disegni, quindi il risultato è meno realistico di un render.'],
+  ['Fare un preventivo', 'Apri il cantiere e tocca "Crea il preventivo". L\'app usa le zone misurate, i materiali e le piante scelti e i prezzi del listino, e stima la manodopera. Tocca una voce per cambiarla. Le voci "Da completare" non hanno ancora quantità o prezzo.'],
+  ['Inviare il preventivo', 'Tocca "Prepara il PDF", controlla le pagine e poi "Invia": scegli WhatsApp o la posta. Il preventivo passa da solo a "Inviato". Con "Scarica in Word" ottieni un file da modificare al computer.'],
+  ['Numeri dei preventivi', 'Il numero cresce da solo e riparte da 1 ogni anno. Se hai già fatto preventivi altrove, cambia il numero del primo in "Numero, data e cliente": i successivi continuano da lì.'],
+  ['Correggere la stima della manodopera', 'In Azienda, "Prezzi e condizioni", apri "Ore di lavoro per i preventivi" e scrivi quante ore ti servono per un metro quadro o un metro. Vale per i nuovi preventivi.'],
   ['Scegliere le piante', 'In Piante filtra per uso, esposizione, altezza e altro. Apri una scheda e tocca "Aggiungi al listino" per metterla tra i materiali che scegli nelle zone delle foto. Il prezzo indicativo è una stima: correggilo con quello del vivaio.'],
   ['Aggiungere una tua pianta', 'In Piante tocca "Tua pianta". Basta il nome, il resto serve per i filtri. Puoi aggiungere anche la foto, la disponibilità e il vivaio dove la trovi.'],
   ['Tenere aggiornati i vivai', 'In Piante tocca "Vivai". Puoi correggere i contatti, scrivere note come sconti e orari, aggiungere vivai o toglierli.'],

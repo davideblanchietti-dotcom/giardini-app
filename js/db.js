@@ -1,14 +1,14 @@
 // Archivio sul telefono (IndexedDB).
 const NOME = 'giardini-app';
-const ARCHIVI = ['impostazioni', 'listino', 'cantieri', 'foto', 'piante', 'vivai', 'render'];
+const ARCHIVI = ['impostazioni', 'listino', 'cantieri', 'foto', 'piante', 'vivai', 'render', 'preventivi'];
 let promessa;
 
 function apri() {
   return promessa ??= new Promise((ok, no) => {
     // Versione 1: impostazioni e listino. Versione 2: anche cantieri e foto.
     // Versione 3: anche piante e vivai (solo aggiunte e modifiche: il catalogo è nel programma).
-    // Versione 4: anche render. Gli archivi esistenti restano intatti.
-    const r = indexedDB.open(NOME, 4);
+    // Versione 4: anche render. Versione 5: anche preventivi. Gli archivi esistenti restano intatti.
+    const r = indexedDB.open(NOME, 5);
     r.onupgradeneeded = () => {
       const esistenti = r.result.objectStoreNames;
       if (!esistenti.contains('impostazioni')) r.result.createObjectStore('impostazioni');
@@ -21,6 +21,7 @@ function apri() {
         s.createIndex('cantiere', 'cantiere');
         s.createIndex('foto', 'foto');
       }
+      if (!esistenti.contains('preventivi')) r.result.createObjectStore('preventivi', { keyPath: 'id' }).createIndex('cantiere', 'cantiere');
     };
     r.onsuccess = () => {
       r.result.onversionchange = () => { r.result.close(); promessa = undefined; };
@@ -92,6 +93,12 @@ export const salvaPianta = p => transazione(['piante'], 'readwrite', t => { t.ob
 export const eliminaPianta = id => transazione(['piante'], 'readwrite', t => { t.objectStore('piante').delete(id); });
 export const vivaiSalvati = () => transazione(['vivai'], 'readonly', t => t.objectStore('vivai').getAll());
 export const salvaVivaio = v => transazione(['vivai'], 'readwrite', t => { t.objectStore('vivai').put(v); });
+
+export const preventivi = () => transazione(['preventivi'], 'readonly', t => t.objectStore('preventivi').getAll());
+export const preventiviDi = cantiereId => transazione(['preventivi'], 'readonly', t => t.objectStore('preventivi').index('cantiere').getAll(cantiereId));
+export const preventivo = id => transazione(['preventivi'], 'readonly', t => t.objectStore('preventivi').get(id));
+export const salvaPreventivo = p => transazione(['preventivi'], 'readwrite', t => { t.objectStore('preventivi').put(p); });
+export const eliminaPreventivo = id => transazione(['preventivi'], 'readwrite', t => { t.objectStore('preventivi').delete(id); });
 
 // Ripristino in un colpo solo: o entra tutto, o resta tutto com'era.
 // Gli archivi che il backup non contiene non vengono toccati.

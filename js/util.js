@@ -1,4 +1,4 @@
-export const VERSIONE = '1.4.0'; // uguale a quella in sw.js
+export const VERSIONE = '1.5.0'; // uguale a quella in sw.js
 
 export const $ = (sel, el = document) => el.querySelector(sel);
 export const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -23,7 +23,8 @@ export function numero(v) {
   return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN;
 }
 
-export const centesimi = n => Math.round((n + Number.EPSILON) * 100) / 100;
+// toFixed toglie gli errori dei decimali: 1,5 × 12,35 fa 18,525 e va arrotondato a 18,53.
+export const centesimi = n => Math.round(+(n * 100).toFixed(6)) / 100;
 const fEuro = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: 'always' });
 export const euro = n => fEuro.format(n ?? 0);
 export const perCampo = n => n == null || Number.isNaN(n) ? '' : String(n).replace('.', ',');

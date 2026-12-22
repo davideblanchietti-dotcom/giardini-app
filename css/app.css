@@ -158,3 +158,12 @@ dl { margin: 8px 0; } dl div { display: grid; grid-template-columns: 130px 1fr; 
 .confronto input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
 .confronto:focus-within { outline: 3px solid #1d6fd1; outline-offset: 2px; }
 .tavola { position: absolute; inset: 0; margin: auto; } .barra button { color: #fff; }
+
+/* Preventivi */
+.stato { flex: none; font-style: normal; font-size: 14px; font-weight: 650; padding: 1px 8px; border-radius: 5px; background: var(--giallo-chiaro); }
+.stato.inviato { background: #dcebfb; } .stato.accettato { background: var(--verde-chiaro); } .stato.rifiutato { background: var(--rosso-chiaro); }
+.conti div { grid-template-columns: 1fr auto; } .conti .grande { border: 0; font-size: 22px; } .conti .grande :is(dt, dd) { font-weight: 750; color: var(--verde); }
+.solo { margin-bottom: 14px; }
+.allegati { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.allegato img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; } .allegato span { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+#pagine canvas { display: block; width: 100%; margin: 0 0 12px; border: 1px solid var(--linea); }

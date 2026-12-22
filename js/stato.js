@@ -8,6 +8,8 @@ export const PREDEFINITI = {
   carta: { modo: 'componi', posizione: 'sinistra', colore: '#14452f', accento: '#d9a514', pie: '', margineAlto: 50, margineBasso: 30 },
   condizioni: {
     ricarico: 25, ricaricoPiante: 40, iva: 22, sconto: 0, validita: 30,
+    // Ore di lavoro stimate per m², o per metro se la zona è una linea.
+    oreTappeto: 0.2, oreAiuola: 0.5, orePavimentazione: 1.2, oreSiepe: 0.5, oreIrrigazione: 0.15, oreLuci: 0.3,
     pagamento: "30% all'accettazione, 40% a metà lavori, saldo a fine lavori. Bonifico bancario.",
     nota: "Il render è un'anteprima indicativa e non costituisce progetto esecutivo.",
   },

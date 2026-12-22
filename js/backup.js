@@ -1,10 +1,11 @@
 // Backup su file. Una riga per ogni parte, così anche molte foto non riempiono la memoria:
 // riga 1: dati, listino e cantieri. Righe seguenti: una foto o un render ciascuna.
 import { S, salva, PREDEFINITI, caricaStato } from './stato.js';
-import { vociListino, cantieri, idFoto, foto as leggiFoto, pianteSalvate, vivaiSalvati, idRender, render as leggiRender, ripristinaTutto } from './db.js';
+import { vociListino, cantieri, idFoto, foto as leggiFoto, pianteSalvate, vivaiSalvati, idRender, render as leggiRender, preventivi, ripristinaTutto } from './db.js';
 import { CATEGORIE } from './dati.js';
 import { USI, LUCE, FOGLIA, CURA } from './catalogo.js';
 import { QUALITA, STAGIONI, MOMENTI, ETA } from './gemini.js';
+import { STATI } from './preventivi.js';
 import { ELEMENTI, LAVORI, FORME, RISCHI, SOLE } from './misure.js';
 import { $, avviso, chiedi, salvaFile, scegliFile, dataIt } from './util.js';
 
@@ -16,13 +17,13 @@ export function vistaBackup(el) {
     <p class="nota ${S.app.ultimoBackup ? 'verde' : 'gialla'}">${S.app.ultimoBackup ? `Ultimo backup: ${dataIt(S.app.ultimoBackup)}` : 'Non hai ancora fatto un backup.'}</p>
     <button class="largo" id="crea">Crea il file di backup</button>
     <button class="secondario largo" id="ripristina">Ripristina da un file</button>
-    <p class="aiuto">Il file contiene dati azienda, IBAN, listino, clienti, cantieri, foto e render: conservalo con cura. La chiave Gemini non è inclusa.</p>`;
+    <p class="aiuto">Il file contiene dati azienda, IBAN, listino, clienti, cantieri, foto, render e preventivi: conservalo con cura. La chiave Gemini non è inclusa.</p>`;
   $('#crea', el).onclick = async () => {
     const b = $('#crea', el);
     b.disabled = true;
     try {
       const chiavi = await idFoto(), render = await idRender();
-      const testa = { app: 'giardini', versione: 4, creato: new Date().toISOString(), foto: chiavi.length, render: render.length, impostazioni: Object.fromEntries(CHIAVI.map(k => [k, S[k]])), listino: await vociListino(), cantieri: await cantieri(), piante: await pianteSalvate(), vivai: await vivaiSalvati() };
+      const testa = { app: 'giardini', versione: 5, creato: new Date().toISOString(), foto: chiavi.length, render: render.length, impostazioni: Object.fromEntries(CHIAVI.map(k => [k, S[k]])), listino: await vociListino(), cantieri: await cantieri(), piante: await pianteSalvate(), vivai: await vivaiSalvati(), preventivi: await preventivi() };
       const parti = [new Blob([JSON.stringify(testa)])];
       for (const [i, id] of chiavi.entries()) {
         b.textContent = `Preparo la foto ${i + 1} di ${chiavi.length}…`;
@@ -102,7 +103,7 @@ const codice = v => { if (typeof v !== 'string' || !/^[\w-]+$/.test(v)) throw ne
 const uno = (mappa, v, altrimenti = '') => Object.hasOwn(mappa, v) ? v : altrimenti;
 
 function controllaTesta(d) {
-  if (d?.app !== 'giardini' || ![1, 2, 3, 4].includes(d.versione) || !Array.isArray(d.listino)) throw new Error('formato');
+  if (d?.app !== 'giardini' || ![1, 2, 3, 4, 5].includes(d.versione) || !Array.isArray(d.listino)) throw new Error('formato');
   const impostazioni = {};
   for (const k of CHIAVI) {
     impostazioni[k] = structuredClone(PREDEFINITI[k]);
@@ -139,6 +140,13 @@ function controllaTesta(d) {
     }));
     archivi.vivai = d.vivai.map(v => ({ id: codice(v.id), ...Object.fromEntries(['nome', 'prov', 'indirizzo', 'telefono', 'sito', 'vende', 'note', 'fonte', 'email'].map(k => [k, txt(v[k])])), sicuro: v.sicuro !== false, tolto: !!v.tolto }));
   }
+  if (d.versione >= 5) archivi.preventivi = d.preventivi.map(p => ({
+    id: codice(p.id), cantiere: codice(p.cantiere), numero: num(p.numero) ?? 1, anno: num(p.anno) ?? 2026, data: num(p.data) ?? Date.now(), stato: uno(STATI, p.stato, 'bozza'),
+    cliente: { nome: txt(p.cliente?.nome) || 'Senza nome', telefono: txt(p.cliente?.telefono), email: txt(p.cliente?.email), cf: txt(p.cliente?.cf) },
+    ...Object.fromEntries(['indirizzo', 'oggetto', 'premessa', 'pagamento', 'note', 'nota'].map(k => [k, txt(p[k])])), sconto: Math.min(100, num(p.sconto) ?? 0), validita: num(p.validita) ?? 30,
+    righe: p.righe.map(r => ({ id: codice(r.id), gruppo: txt(r.gruppo) || 'Altri lavori', descrizione: txt(r.descrizione), unita: txt(r.unita), quantita: num(r.quantita), costo: num(r.costo) ?? 0, prezzo: num(r.prezzo), iva: num(r.iva) ?? 22 })),
+    render: p.render.map(codice), foto: p.foto.map(codice), creato: num(p.creato) ?? Date.now(), aggiornato: num(p.aggiornato) ?? Date.now(),
+  }));
   const t = Date.parse(d.creato);
   return { impostazioni, archivi, attese: d.foto, render: d.render || 0, quando: Number.isNaN(t) ? 'giorno sconosciuto' : dataIt(t) };
 }

@@ -113,6 +113,7 @@ export function vistaCarta(el) {
   }
 }
 
+const ORE = [['oreTappeto', 'Tappeto erboso'], ['oreAiuola', 'Aiuola'], ['orePavimentazione', 'Pavimentazione'], ['oreSiepe', 'Siepe'], ['oreIrrigazione', 'Irrigazione'], ['oreLuci', 'Luci']];
 export function vistaCondizioni(el) {
   S.app.condizioniViste = true;
   salva('app');
@@ -121,9 +122,11 @@ export function vistaCondizioni(el) {
     <label class="campo"><span>IVA predefinita</span><select id="iva"><option value="22" ${S.condizioni.iva === 22 ? 'selected' : ''}>22%</option><option value="10" ${S.condizioni.iva === 10 ? 'selected' : ''}>10%</option></select>
       <small>Puoi cambiarla su ogni voce. Chiedi al commercialista quando si applica il 10%.</small></label>
     <div class="griglia2">${campo('condizioni', 'sconto', 'Sconto abituale %', 'inputmode="decimal"')}${campo('condizioni', 'validita', "Validità dell'offerta (giorni)", 'inputmode="numeric"')}</div>
+    <details><summary>Ore di lavoro per i preventivi</summary><p>L'app stima la manodopera moltiplicando queste ore per i m² della zona, o per i metri se è una linea. I valori iniziali sono indicativi: correggili con la tua esperienza. Con 0 la manodopera non viene aggiunta.</p>
+      <div class="griglia2">${ORE.map(([k, n]) => campo('condizioni', k, n, 'inputmode="decimal"')).join('')}</div></details>
     ${area('condizioni', 'pagamento', 'Condizioni di pagamento')}
     ${area('condizioni', 'nota', 'Nota fissa sui render')}${salvataggio}`;
-  lega(el, 'condizioni', { ricarico: tra(0, 500), ricaricoPiante: tra(0, 500), sconto: tra(0, 100), validita: tra(1, 365) });
+  lega(el, 'condizioni', { ricarico: tra(0, 500), ricaricoPiante: tra(0, 500), sconto: tra(0, 100), validita: tra(1, 365), ...Object.fromEntries(ORE.map(([k]) => [k, tra(0, 100)])) });
   $('#iva', el).onchange = e => { S.condizioni.iva = +e.target.value; salva('condizioni'); };
 }
 

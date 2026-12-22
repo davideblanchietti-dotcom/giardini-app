@@ -232,8 +232,8 @@ function scheda(originale, azioni, esiste) {
   }
 }
 
-async function scegliVoce(lavoro, fatto) {
-  const voci = (await vociListino()).filter(v => v.categoria === 'materiali' || v.categoria === 'piante')
+export async function scegliVoce(lavoro, fatto, categorie = ['materiali', 'piante']) {
+  const voci = (await vociListino()).filter(v => categorie.includes(v.categoria))
     .sort((a, b) => a.categoria.localeCompare(b.categoria) || a.gruppo.localeCompare(b.gruppo, 'it') || a.nome.localeCompare(b.nome, 'it'));
   const d = finestra(`<h2>Scegli dal listino</h2><label class="campo"><span>Cerca</span><input type="search" id="q" autocomplete="off"></label><div id="voci"></div><div class="azioni"><button class="secondario" data-chiudi>Annulla</button></div>`, 'grande');
   const elenca = () => {
@@ -245,7 +245,7 @@ async function scegliVoce(lavoro, fatto) {
       const testa = v.gruppo !== g ? `<h3>${esc(v.gruppo || CATEGORIE[v.categoria])}</h3>` : '';
       g = v.gruppo;
       return `${testa}<button type="button" class="voce" data-v="${esc(v.id)}"><span><b>${esc(v.nome)}</b>${v.botanico ? `<i>${esc(v.botanico)}</i>` : ''}</span><small>${esc(v.unita)}</small></button>`;
-    }).join('') || `<p class="vuoto">${voci.length ? 'Nessuna voce trovata. Una pianta nuova si aggiunge dalla sezione Piante.' : 'Il listino non ha ancora materiali o piante.'}</p>`)
+    }).join('') || `<p class="vuoto">${voci.length ? 'Nessuna voce trovata. Una pianta nuova si aggiunge dalla sezione Piante.' : 'Il listino non ha ancora voci da scegliere.'}</p>`)
       + (adatte.length ? '<p class="aiuto">Vedi le voci adatte a questo lavoro. Per le altre usa la ricerca.</p>' : lista.length > 100 ? '<p class="aiuto">Ce ne sono altre: usa la ricerca.</p>' : '');
   };
   elenca();

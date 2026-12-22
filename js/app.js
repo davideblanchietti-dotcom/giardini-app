@@ -1,11 +1,12 @@
 import { S, caricaStato } from './stato.js';
-import { vociListino, cantieri } from './db.js';
+import { vociListino, cantieri, preventivi } from './db.js';
 import { vistaListino } from './listino.js';
 import { vistaImpostazioni, vistaDati, vistaCarta, vistaCondizioni, vistaGemini } from './impostazioni.js';
 import { vistaBackup } from './backup.js';
 import { vistaCantieri, vistaCantiere, nuovoSopralluogo, rigaCantiere } from './cantieri.js';
 import { vistaFoto } from './foto.js';
 import { vistaRender, vistaConfronto, vistaMontaggio } from './render.js';
+import { vistaPreventivi, vistaPreventivo, rigaPreventivo, ordinati } from './preventivi.js';
 import { vistaPiante, vistaPianta, vistaVivai } from './piante.js';
 import { vistaGuida, primoAvvio, tour } from './guida.js';
 import { $, icona } from './util.js';
@@ -16,6 +17,7 @@ const VISTE = {
   gemini: [vistaGemini, 'azienda'], backup: [vistaBackup, 'azienda'],
   piante: [vistaPiante], pianta: [vistaPianta, 'piante'], vivai: [vistaVivai, 'piante'],
   cantieri: [vistaCantieri], cantiere: [vistaCantiere, 'cantieri'], foto: [vistaFoto, 'cantieri', true], // true: a tutto schermo
+  preventivi: [vistaPreventivi, 'home'], preventivo: [vistaPreventivo, 'preventivi'],
   render: [vistaRender, 'cantieri'], confronto: [vistaConfronto, 'cantieri'], montaggio: [vistaMontaggio, 'cantieri', true],
 };
 const MENU = [['home', 'Home', 'casa'], ['cantieri', 'Cantieri', 'cantieri'], ['piante', 'Piante', 'piante'], ['listino', 'Listino', 'listino'], ['azienda', 'Azienda', 'azienda']];
@@ -50,15 +52,17 @@ async function vistaHome(el) {
     ['gemini', 'Render con Gemini', !!S.gemini.provata, 'Chiave da inserire e provare'],
   ];
   const recenti = (await cantieri()).sort((a, b) => b.aggiornato - a.aggiornato).slice(0, 3);
+  const tutti = ordinati(await preventivi()), ultimi = tutti.slice(0, 2);
   const fatti = passi.filter(p => p[2]).length;
   const vecchio = Date.now() - S.app.ultimoBackup > 14 * 864e5;
   el.innerHTML = `<section class="copertina">${DISEGNO}<h1>Sopralluoghi</h1><button class="chiaro largo" id="nuovo">${icona('piu')} Nuovo sopralluogo</button></section>
     ${recenti.length ? `<h2>Ultimi cantieri</h2>${recenti.map(rigaCantiere).join('')}` : ''}
+    <h2>Preventivi</h2>${ultimi.map(rigaPreventivo).join('')}<a class="scelta" href="#preventivi"><b>Archivio preventivi</b><span>${tutti.length ? `${tutti.length} in tutto` : 'Si creano dal cantiere'}</span>${icona('avanti')}</a>
     ${fatti < passi.length ? `<h2>Completa la configurazione</h2><p>${fatti} di ${passi.length} parti pronte</p>` : '<h2>Configurazione</h2>'}
     ${passi.map(([r, t, ok, manca]) => `<a class="passo ${ok ? 'ok' : ''}" href="#${r}"><i>${ok ? icona('fatto') : ''}</i><span><b>${t}</b><small>${ok ? 'Pronto' : manca}</small></span>${icona('avanti')}</a>`).join('')}
     ${vecchio && (voci.length || recenti.length) ? `<a class="nota gialla" href="#backup">${S.app.ultimoBackup ? 'Il tuo backup ha più di due settimane.' : 'Non hai ancora fatto un backup.'} <b>Fallo ora</b></a>` : ''}
     ${invito ? '<button class="largo" id="installa">Installa sulla schermata Home</button>' : !installata() && !window.ANTEPRIMA ? '<p class="aiuto">Per installare l\'app: menu di Chrome, poi "Aggiungi a schermata Home".</p>' : ''}
-    <h2>In arrivo</h2><p>I preventivi.</p><a class="scelta" href="#guida"><b>Guida</b><span>Il manuale breve dell'app</span>${icona('avanti')}</a>`;
+    <h2>Aiuto</h2><a class="scelta" href="#guida"><b>Guida</b><span>Il manuale breve dell'app</span>${icona('avanti')}</a>`;
   $('#nuovo', el).onclick = nuovoSopralluogo;
   if (invito) $('#installa', el).onclick = async () => { const i = invito; invito = null; await i.prompt(); disegna(); };
 }
@@ -71,8 +75,8 @@ async function disegna() {
   $('#menu').hidden = !avviata || !!intera;
   document.body.classList.toggle('intera', avviata && !!intera);
   $('#testata').innerHTML = `${window.ANTEPRIMA ? '<p class="fascia">Anteprima: usa dati di prova, non passeranno all\'app definitiva</p>' : ''}
-    ${avviata && madre && !intera && nome !== 'render' && nome !== 'confronto' ? `<a class="torna" href="#${madre}">${icona('indietro')} ${MENU.find(m => m[0] === madre)[1]}</a>` : ''}`;
-  $('#menu').innerHTML = MENU.map(([r, t, i]) => `<a href="#${r}" ${r === (madre || nome) ? 'aria-current="page"' : ''}>${icona(i)}<span>${t}</span></a>`).join('');
+    ${avviata && madre && !intera && nome !== 'render' && nome !== 'confronto' ? `<a class="torna" href="#${madre}">${icona('indietro')} ${madre === 'preventivi' ? 'Preventivi' : MENU.find(m => m[0] === madre)[1]}</a>` : ''}`;
+  $('#menu').innerHTML = MENU.map(([r, t, i]) => `<a href="#${r}" ${r === (madre === 'preventivi' ? 'home' : madre || nome) ? 'aria-current="page"' : ''}>${icona(i)}<span>${t}</span></a>`).join('');
   // Contenitore nuovo a ogni cambio: una schermata lenta non può scrivere sopra la successiva.
   const el = document.createElement('div');
   if (avviata) await vista(el, id);
