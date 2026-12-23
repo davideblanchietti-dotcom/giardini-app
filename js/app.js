@@ -1,5 +1,5 @@
 import { S, caricaStato } from './stato.js';
-import { vociListino, cantieri, preventivi } from './db.js';
+import { vociListino, cantieri, preventivi, trattamenti } from './db.js';
 import { vistaListino } from './listino.js';
 import { vistaImpostazioni, vistaDati, vistaCarta, vistaCondizioni, vistaGemini } from './impostazioni.js';
 import { vistaBackup } from './backup.js';
@@ -7,6 +7,7 @@ import { vistaCantieri, vistaCantiere, nuovoSopralluogo, rigaCantiere } from './
 import { vistaFoto } from './foto.js';
 import { vistaRender, vistaConfronto, vistaMontaggio } from './render.js';
 import { vistaPreventivi, vistaPreventivo, rigaPreventivo, ordinati } from './preventivi.js';
+import { vistaQuaderno } from './quaderno.js';
 import { vistaPiante, vistaPianta, vistaVivai } from './piante.js';
 import { vistaGuida, primoAvvio, tour } from './guida.js';
 import { $, icona } from './util.js';
@@ -18,6 +19,7 @@ const VISTE = {
   piante: [vistaPiante], pianta: [vistaPianta, 'piante'], vivai: [vistaVivai, 'piante'],
   cantieri: [vistaCantieri], cantiere: [vistaCantiere, 'cantieri'], foto: [vistaFoto, 'cantieri', true], // true: a tutto schermo
   preventivi: [vistaPreventivi, 'home'], preventivo: [vistaPreventivo, 'preventivi'],
+  quaderno: [vistaQuaderno, 'home'],
   render: [vistaRender, 'cantieri'], confronto: [vistaConfronto, 'cantieri'], montaggio: [vistaMontaggio, 'cantieri', true],
 };
 const MENU = [['home', 'Home', 'casa'], ['cantieri', 'Cantieri', 'cantieri'], ['piante', 'Piante', 'piante'], ['listino', 'Listino', 'listino'], ['azienda', 'Azienda', 'azienda']];
@@ -53,14 +55,16 @@ async function vistaHome(el) {
   ];
   const recenti = (await cantieri()).sort((a, b) => b.aggiornato - a.aggiornato).slice(0, 3);
   const tutti = ordinati(await preventivi()), ultimi = tutti.slice(0, 2);
+  const segnati = (await trattamenti()).length;
   const fatti = passi.filter(p => p[2]).length;
   const vecchio = Date.now() - S.app.ultimoBackup > 14 * 864e5;
   el.innerHTML = `<section class="copertina">${DISEGNO}<h1>Sopralluoghi</h1><button class="chiaro largo" id="nuovo">${icona('piu')} Nuovo sopralluogo</button></section>
     ${recenti.length ? `<h2>Ultimi cantieri</h2>${recenti.map(rigaCantiere).join('')}` : ''}
     <h2>Preventivi</h2>${ultimi.map(rigaPreventivo).join('')}<a class="scelta" href="#preventivi"><b>Archivio preventivi</b><span>${tutti.length ? `${tutti.length} in tutto` : 'Si creano dal cantiere'}</span>${icona('avanti')}</a>
+    <h2>Fitosanitari</h2><a class="scelta" href="#quaderno"><b>Quaderno di campagna</b><span>${segnati ? `${segnati} ${segnati === 1 ? 'trattamento' : 'trattamenti'}` : 'Segna luogo, prodotto e quantità'}</span>${icona('avanti')}</a>
     ${fatti < passi.length ? `<h2>Completa la configurazione</h2><p>${fatti} di ${passi.length} parti pronte</p>` : '<h2>Configurazione</h2>'}
     ${passi.map(([r, t, ok, manca]) => `<a class="passo ${ok ? 'ok' : ''}" href="#${r}"><i>${ok ? icona('fatto') : ''}</i><span><b>${t}</b><small>${ok ? 'Pronto' : manca}</small></span>${icona('avanti')}</a>`).join('')}
-    ${vecchio && (voci.length || recenti.length) ? `<a class="nota gialla" href="#backup">${S.app.ultimoBackup ? 'Il tuo backup ha più di due settimane.' : 'Non hai ancora fatto un backup.'} <b>Fallo ora</b></a>` : ''}
+    ${vecchio && (voci.length || recenti.length || segnati) ? `<a class="nota gialla" href="#backup">${S.app.ultimoBackup ? 'Il tuo backup ha più di due settimane.' : 'Non hai ancora fatto un backup.'} <b>Fallo ora</b></a>` : ''}
     ${invito ? '<button class="largo" id="installa">Installa sulla schermata Home</button>' : !installata() && !window.ANTEPRIMA ? '<p class="aiuto">Per installare l\'app: menu di Chrome, poi "Aggiungi a schermata Home".</p>' : ''}
     <h2>Aiuto</h2><a class="scelta" href="#guida"><b>Guida</b><span>Il manuale breve dell'app</span>${icona('avanti')}</a>`;
   $('#nuovo', el).onclick = nuovoSopralluogo;
