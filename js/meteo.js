@@ -148,6 +148,18 @@ export function avvisiPer(comune) {
 // Una previsione vecchia di oltre 12 ore non si usa per avvisare i clienti.
 const previsione = comune => { const p = S.meteoStato.previsioni[luogo(comune)]; return p && Date.now() - p.letto < 12 * ORA ? p : null; };
 
+// Le previsioni di un comune, giorno per giorno, anche quando non c'è nulla da segnalare.
+function treGiorni(comune) {
+  const p = previsione(comune), oggi = giornoDi(Date.now());
+  if (!p) return '';
+  return `<span class="tregiorni">${['Oggi, da ora', 'Domani', 'Dopodomani'].map((nome, n) => {
+    const g = p.giorni[piu(oggi, n)];
+    if (!g) return '';
+    const dati = [`${Math.round(g.min) || 0} / ${Math.round(g.max) || 0} °C`, Math.round(g.pioggia) > 0 && `pioggia ${Math.round(g.pioggia)} mm`, Math.round(g.neve) > 0 && `neve ${Math.round(g.neve)} cm`, `vento ${Math.round(g.vento)} km/h`];
+    return `<span><b>${nome}</b> ${dati.filter(Boolean).join(', ')}</span>`;
+  }).join('')}</span>`;
+}
+
 const chiave = a => [a.giorno, a.tipo, a.colore].filter(Boolean).join('|');
 const daAvvisare = (d, lista) => lista.some(a => !S.meteoStato.avvisati[d.id]?.chiavi.includes(chiave(a)));
 
@@ -235,22 +247,22 @@ export async function vistaMeteo(el) {
   const con = righe.filter(r => r.avvisi.length).sort((a, b) => daAvvisare(b.d, b.avvisi) - daAvvisare(a.d, a.avvisi));
   const senza = righe.filter(r => !r.avvisi.length), ignoti = lista.filter(d => !d.comune), m = mancanze(righe.map(r => r.d));
   const letto = Math.max(0, ...righe.map(r => st.previsioni[luogo(r.d.comune)]?.letto || 0));
-  el.innerHTML = `<h1>Allerte meteo</h1><p>Oggi e i prossimi due giorni, nei comuni dei tuoi cantieri.</p>
+  el.innerHTML = `<h1>Allerte meteo</h1><p>Previsioni e allerte di oggi e dei prossimi due giorni, nei comuni dei tuoi clienti.</p>
     ${righe.length ? '<button class="secondario largo" id="aggiorna">Controlla adesso</button>' : ''}
     ${righe.length && letto ? `<p class="aiuto">${st.bollettino ? `Bollettino ufficiale del ${esc(st.bollettino.emesso)}. ` : ''}Previsioni lette il ${oraIt(letto)}.</p>` : ''}
     ${righe.length && m.length && (letto || st.bollettinoErrore) ? `<p class="nota rossa">${m.map(esc).join(' ')} <a href="${PAGINA_UFFICIALE}" target="_blank" rel="noopener">Apri il bollettino ufficiale</a></p>` : ''}
     ${con.map(({ d, avvisi }, i) => {
       const fatto = !daAvvisare(d, avvisi), n = numeroWhatsApp(d.telefono);
-      return `<section class="allerta"><h2><a href="#cantiere-${esc(d.id)}">${esc(d.nome)}</a></h2><p class="aiuto">${esc(d.comune.nome)}</p>
+      return `<section class="allerta"><h2><a href="#cantiere-${esc(d.id)}">${esc(d.nome)}</a></h2><p class="aiuto">${esc(d.comune.nome)}</p>${treGiorni(d.comune)}
         <ul>${avvisi.map(a => `<li><em class="${a.colore || 'previsione'}">${a.colore ? `Allerta ${a.colore}` : 'Previsione'}</em> <b>${esc(quando(a.giorno))}</b><br>${esc(a.colore ? RISCHIO[a.tipo][0].toUpperCase() + RISCHIO[a.tipo].slice(1) : a.testo[0].toUpperCase() + a.testo.slice(1))}</li>`).join('')}</ul>
         ${fatto ? `<p class="nota verde">Messaggio aperto il ${oraIt(st.avvisati[d.id].ora)}. <button class="testo" data-annulla="${i}">Non l'ho inviato</button></p>` : ''}
         <div class="azioni">${n ? `<button ${fatto ? 'class="secondario"' : ''} data-invia="${i}">WhatsApp</button>` : ''}<button class="secondario" data-messaggio="${i}">${n ? 'Vedi il messaggio' : 'Prepara il messaggio'}</button></div></section>`;
     }).join('')}
-    ${senza.length ? `<h2>${m.length ? 'Nessun avviso nei dati disponibili' : 'Nessun avviso'}</h2>${senza.map(({ d }) => `<a class="passo" href="#cantiere-${esc(d.id)}"><span><b>${esc(d.nome)}</b><small>${esc(d.comune.nome)}</small></span>${icona('avanti')}</a>`).join('')}` : ''}
+    ${senza.length ? `<h2>${m.length ? 'Nessun avviso nei dati disponibili' : 'Nessun avviso'}</h2>${senza.map(({ d }) => `<a class="passo" href="#cantiere-${esc(d.id)}"><span><b>${esc(d.nome)}</b><small>${esc(d.comune.nome)}</small>${treGiorni(d.comune)}</span>${icona('avanti')}</a>`).join('')}` : ''}
     ${ignoti.length ? `<h2>Comune da indicare</h2><p>Non riconosco il comune dall'indirizzo. Apri il cantiere e scrivilo in "Cliente e note". Sono compresi i comuni del Piemonte.</p>${ignoti.map(d => `<a class="passo" href="#cantiere-${esc(d.id)}"><span><b>${esc(d.nome)}</b><small>${esc(d.indirizzo || 'Indirizzo da inserire')}</small></span>${icona('avanti')}</a>`).join('')}` : ''}
     ${lista.length ? '' : '<p class="vuoto">Qui compaiono i clienti dei tuoi cantieri. Comincia da un sopralluogo.</p>'}
     <a class="scelta" href="#soglie"><b>Quando avvisare</b><span>Gelo, caldo, pioggia, neve e vento</span>${icona('avanti')}</a>
-    <p class="aiuto">Il controllo parte quando apri l'app: a app chiusa non arrivano avvisi. Le allerte ufficiali riguardano temporali, piene e frane, di norma escono entro le 16 e valgono per oggi e domani.</p>
+    <p class="aiuto">Le temperature sono minima e massima. Il vento è quello medio più forte del giorno: le raffiche possono superarlo di molto. Il controllo parte quando apri l'app: a app chiusa non arrivano avvisi. Le allerte ufficiali riguardano temporali, piene e frane, di norma escono entro le 16 e valgono per oggi e domani.</p>
     <p class="aiuto">Fonti: <a href="${PAGINA_UFFICIALE}" target="_blank" rel="noopener">Dipartimento della Protezione Civile</a> per le allerte e <a href="https://www.met.no/en" target="_blank" rel="noopener">MET Norway</a> per le previsioni, elaborate dall'app. Comuni: ISTAT, openpolis e GeoNames. Dati con licenza <a href="https://creativecommons.org/licenses/by/4.0/deed.it" target="_blank" rel="noopener">CC BY 4.0</a>.</p>`;
   const rivedi = () => { if (el.isConnected) vistaMeteo(el); };
   $$('[data-invia]', el).forEach(b => b.onclick = async () => { const { d, avvisi } = con[b.dataset.invia]; apri('whatsapp', d, messaggio(d, avvisi)); await segna(d, avvisi); rivedi(); });
