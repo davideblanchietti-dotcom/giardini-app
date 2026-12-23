@@ -24,8 +24,8 @@ export const PREDEFINITI = {
     testo_pioggia: 'Attenzione alle forti piogge previste: sospenda le irrigazioni e faccia attenzione a eventuali smottamenti o ristagni.',
     testo_gelo: "Attenzione al gelo: ripari i vasi e le piante delicate e svuoti l'impianto di irrigazione, se è ancora in funzione.",
     testo_temporali: 'Attenzione ai temporali: metta al riparo vasi e arredi leggeri e non sosti sotto gli alberi.',
-    testo_idraulico: 'Attenzione al rischio di piene: stia lontano da fiumi e torrenti e segua le indicazioni del Comune.',
-    testo_idrogeologico: 'Attenzione a possibili frane e allagamenti: eviti le zone in pendenza e segua le indicazioni del Comune.',
+    testo_idraulico: '',
+    testo_idrogeologico: '',
   },
   meteoStato: { bollettino: null, bollettinoLetto: 0, bollettinoErrore: false, previsioni: {}, avvisati: {} }, // ultimi dati scaricati: fuori dal backup
   app: { avviata: false, passo: 0, tour: false, condizioniViste: false, ultimoBackup: 0 },
