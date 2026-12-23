@@ -184,7 +184,7 @@ export async function vistaPreventivo(el, id) {
     b.disabled = false; b.textContent = prima;
   };
   $('#word', el).onclick = e => prepara(e.currentTarget, async () => { if (await salvaFile(nomeFile('docx'), await creaWord(p, allegati()))) avviso('Word salvato: controlla nei Download'); });
-  $('#pdf', el).onclick = e => prepara(e.currentTarget, async () => { const blob = await creaPdf(p, allegati()); await anteprima(p, blob, nomeFile('pdf'), () => { if (p.stato === 'bozza') { p.stato = 'inviato'; $('[data-p=stato]', el).value = 'inviato'; registra(); } }); });
+  $('#pdf', el).onclick = e => prepara(e.currentTarget, async () => { const blob = await creaPdf(p, allegati()); await anteprima({ blob, nome: nomeFile('pdf'), oggetto: `Preventivo n. ${numeroDi(p)}`, messaggio: `Buongiorno, le invio il preventivo n. ${numeroDi(p)} per: ${p.oggetto}.${S.azienda.ragione ? `\n${S.azienda.ragione}` : ''}`, telefono: p.cliente.telefono, email: p.cliente.email }, () => { if (p.stato === 'bozza') { p.stato = 'inviato'; $('[data-p=stato]', el).value = 'inviato'; registra(); } }); });
 }
 
 function schedaRiga(p, r, dopo, nuova = false) {
@@ -226,17 +226,16 @@ function schedaRiga(p, r, dopo, nuova = false) {
   });
 }
 
-// Mostra le pagine vere del PDF, poi si invia o si salva.
-async function anteprima(p, blob, nome, inviato) {
+// Mostra le pagine vere del PDF, poi si invia o si salva. Vale anche per le fatture.
+export async function anteprima({ blob, nome, oggetto, messaggio, telefono, email }, inviato) {
   const pdfjs = await import('../vendor/pdf.min.mjs');
   pdfjs.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdf.worker.min.mjs', import.meta.url).href;
   const doc = await pdfjs.getDocument({ data: await blob.arrayBuffer(), isEvalSupported: false }).promise;
-  const tel = p.cliente.telefono.replace(/[^\d+]/g, '').replace(/^(\+|00)/, ''), numeroWa = /^3\d{8,9}$/.test(tel) ? '39' + tel : tel;
-  const messaggio = `Buongiorno, le invio il preventivo n. ${numeroDi(p)} per: ${p.oggetto}.${S.azienda.ragione ? `\n${S.azienda.ragione}` : ''}`;
+  const tel = telefono.replace(/[^\d+]/g, '').replace(/^(\+|00)/, ''), numeroWa = /^3\d{8,9}$/.test(tel) ? '39' + tel : tel;
   const d = finestra(`<h2>${esc(nome)}</h2><div class="azioni"><button id="invia">Invia</button><button class="secondario" id="scarica">Salva PDF</button></div>
     <p class="aiuto">"Invia" apre l'elenco delle app del telefono: scegli WhatsApp o la posta, il PDF è già allegato.</p>
     <div id="pagine"></div>
-    <p class="aiuto">Se il PDF non si allega, salvalo e scrivi al cliente da qui: ${[numeroWa && `<a href="https://wa.me/${esc(numeroWa)}?text=${encodeURIComponent(messaggio)}" target="_blank" rel="noopener">WhatsApp</a>`, `<a href="mailto:${esc(encodeURIComponent(p.cliente.email).replace(/%40/g, '@'))}?subject=${encodeURIComponent(`Preventivo n. ${numeroDi(p)}`)}&body=${encodeURIComponent(messaggio)}">Email</a>`].filter(Boolean).join(' o ')}.</p>
+    <p class="aiuto">Se il PDF non si allega, salvalo e scrivi al cliente da qui: ${[numeroWa && `<a href="https://wa.me/${esc(numeroWa)}?text=${encodeURIComponent(messaggio)}" target="_blank" rel="noopener">WhatsApp</a>`, `<a href="mailto:${esc(encodeURIComponent(email).replace(/%40/g, '@'))}?subject=${encodeURIComponent(oggetto)}&body=${encodeURIComponent(messaggio)}">Email</a>`].filter(Boolean).join(' o ')}.</p>
     <div class="azioni"><button class="secondario" data-chiudi>Chiudi</button></div>`, 'grande');
   d.addEventListener('close', () => doc.destroy());
   const scarica = async () => { if (await salvaFile(nome, blob)) avviso('PDF salvato: controlla nei Download'); };

@@ -130,6 +130,21 @@ export function vistaCondizioni(el) {
   $('#iva', el).onchange = e => { S.condizioni.iva = +e.target.value; salva('condizioni'); };
 }
 
+export function vistaSolleciti(el) {
+  const SOLLECITI = [['1', 'Primo, amichevole'], ['2', 'Secondo, amichevole'], ['3', 'Più deciso']];
+  el.innerHTML = `<h1>Solleciti</h1><h2>Dopo quanti giorni</h2>
+    <p>Si contano dalla data della fattura. Se la scadenza arriva dopo il giorno del primo sollecito, si contano dalla scadenza: così nessuno riceve un sollecito prima del dovuto.</p>
+    ${SOLLECITI.map(([n, nome]) => campo('solleciti', 'giorni' + n, nome, 'inputmode="numeric"')).join('')}
+    <h2>Che cosa scrivere</h2><p>L'app compila da sola <b>[nome]</b>, <b>[numero]</b>, <b>[data]</b> e <b>[importo]</b>, e in fondo aggiunge IBAN e firma. Puoi correggere ogni messaggio prima di inviarlo.</p>
+    ${SOLLECITI.map(([n, nome]) => area('solleciti', 'testo' + n, nome, 9)).join('')}${salvataggio}`;
+  // Ogni sollecito viene dopo quello prima.
+  const dopo = (prima, poi) => v => {
+    const g = numero(v), min = prima ? S.solleciti[prima] + 1 : 1, max = poi ? S.solleciti[poi] - 1 : 180;
+    return Number.isInteger(g) && g >= min && g <= max ? '' : `Scrivi un numero intero tra ${min} e ${max}. Finché non è corretto resta il valore di prima.`;
+  };
+  lega(el, 'solleciti', { giorni1: dopo('', 'giorni2'), giorni2: dopo('giorni1', 'giorni3'), giorni3: dopo('giorni2', '') });
+}
+
 const TESTI_METEO = [['neve', 'Neve'], ['vento', 'Vento forte'], ['caldo', 'Caldo intenso'], ['pioggia', 'Pioggia abbondante'], ['gelo', 'Gelo'],
   ['temporali', 'Allerta ufficiale per temporali'], ['idraulico', 'Allerta ufficiale per piene dei fiumi'], ['idrogeologico', 'Allerta ufficiale per frane e allagamenti']];
 export function vistaSoglie(el) {

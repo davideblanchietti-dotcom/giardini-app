@@ -6,7 +6,7 @@ import { listinoVuoto } from './listino.js';
 import { $, esc, finestra, VERSIONE } from './util.js';
 
 const TOUR = [
-  ['Home', 'Qui vedi cosa manca per completare la configurazione e se è ora di fare un backup. Da qui apri anche l\'archivio dei preventivi e il quaderno di campagna, e vedi i lavori periodici da fare e i clienti da avvisare per il meteo.'],
+  ['Home', 'Qui vedi cosa manca per completare la configurazione e se è ora di fare un backup. Da qui apri anche l\'archivio dei preventivi, le fatture e il quaderno di campagna, e vedi i lavori periodici da fare, le fatture da sollecitare e i clienti da avvisare per il meteo.'],
   ['Cantieri', 'Un cantiere per ogni sopralluogo: cliente, foto con le misure, rischi e riepilogo dei lavori. Da qui crei render e preventivi.'],
   ['Piante', 'Il catalogo con i filtri, le piante che aggiungi tu e l\'elenco dei vivai.'],
   ['Listino', 'Manodopera, mezzi, materiali e piante. Per ogni voce scrivi quanto costa a te: il prezzo al cliente lo calcola l\'app.'],
@@ -45,6 +45,8 @@ const MANUALE = [
   ['Inviare il preventivo', 'Tocca "Prepara il PDF", controlla le pagine e poi "Invia": scegli WhatsApp o la posta. Il preventivo passa da solo a "Inviato". Con "Scarica in Word" ottieni un file da modificare al computer.'],
   ['Numeri dei preventivi', 'Il numero cresce da solo e riparte da 1 ogni anno. Se hai già fatto preventivi altrove, cambia il numero del primo in "Numero, data e cliente": i successivi continuano da lì.'],
   ['Correggere la stima della manodopera', 'In Azienda, "Prezzi e condizioni", apri "Ore di lavoro per i preventivi" e scrivi quante ore ti servono per un metro quadro o un metro. Vale per i nuovi preventivi.'],
+  ['Inviare una fattura', 'Fai la fattura con Aruba e scarica il PDF sul telefono. Poi dalla Home apri "Fatture e solleciti", tocca "Aggiungi una fattura", scegli il PDF e scrivi cliente, numero, importo e scadenza. Tocca "Invia la fattura", controlla le pagine e poi "Invia": scegli WhatsApp o la posta. Al fisco la fattura la trasmette Aruba: da qui parte solo la copia per il cliente.'],
+  ['Sollecitare chi non ha pagato', 'Quando un cliente paga, apri la fattura e tocca "Segna come pagata". Se non paga, la fattura compare in Home dopo 10, 20 e 30 giorni dalla sua data: i primi due solleciti sono amichevoli, il terzo è più deciso. Se la scadenza arriva dopo i primi 10 giorni, si conta dalla scadenza. Controlla il conto, tocca "Prepara il sollecito" e poi "WhatsApp". Il messaggio è già scritto e lo invii tu. Se il cliente ti chiede tempo, tocca "Aspetta altri 7 giorni". In fondo alle fatture, "Solleciti" ti fa cambiare i giorni e i testi.'],
   ['Ricordarsi i lavori periodici', 'Dalla Home apri "Lavori periodici" e tocca "Aggiungi un lavoro", oppure fallo dal cantiere. Scegli ogni quante settimane, con i mesi di inizio e fine stagione, oppure in quali mesi dell\'anno. Quando hai finito il lavoro tocca "Fatto": la prossima data si calcola dal giorno in cui l\'hai fatto. Se piove, apri il lavoro e tocca "Rimanda di 7 giorni".'],
   ['Farsi avvisare dal telefono', 'L\'app chiusa non può avvisarti, il calendario sì. In "Lavori periodici" tocca "Avvisami ogni lunedì mattina" e salva l\'evento in Google Calendar, controllando che si ripeta ogni settimana. Puoi mettere nel calendario anche la data di un singolo lavoro. Se poi la data cambia nell\'app, nel calendario va corretta a mano.'],
   ['Tenere il quaderno di campagna', 'Dalla Home apri "Quaderno di campagna" e tocca "Segna un trattamento", oppure fallo dal cantiere. Bastano luogo, prodotto e quantità. Poi completa numero di registrazione, piante, superficie e avversità, che il registro richiede. Segna ogni trattamento entro 30 giorni e conserva il registro per almeno tre anni.'],
@@ -60,7 +62,7 @@ const MANUALE = [
   ['Usare Excel', 'Esporta il listino, modifica i prezzi al computer senza toccare la colonna "Codice", poi importa il file. Prima di confermare vedi quante voci sono pronte e quali righe sono state scartate.'],
   ['Importare un tuo listino', 'Va bene un file .xlsx o .csv con almeno il nome della voce e il costo. L\'app prova a riconoscere le colonne e tu puoi correggerle.'],
   ['Usare la propria carta intestata', 'In Azienda, "Carta intestata", scegli "Usa il mio modello" e carica un PDF o un\'immagine. Regola lo spazio in alto e in basso finché il testo non copre la tua grafica.'],
-  ['Fare il backup', 'In Azienda, "Backup e ripristino", crea il file e copialo su Google Drive o sul computer. Per passare a un altro telefono, installa l\'app lì e ripristina il file. Il file contiene anche cantieri, foto, lavori periodici e quaderno di campagna, quindi può essere grande. La chiave Gemini va reinserita.'],
+  ['Fare il backup', 'In Azienda, "Backup e ripristino", crea il file e copialo su Google Drive o sul computer. Per passare a un altro telefono, installa l\'app lì e ripristina il file. Il file contiene anche cantieri, foto, fatture, lavori periodici e quaderno di campagna, quindi può essere grande. La chiave Gemini va reinserita.'],
 ];
 
 export function vistaGuida(el) {

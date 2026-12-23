@@ -13,7 +13,7 @@ const PROPOSTE = {
 };
 
 // --- Date, come testo AAAA-MM-GG ---
-const piu = (g, n) => new Date(Date.parse(g + 'T12:00Z') + n * 864e5).toISOString().slice(0, 10);
+export const piu = (g, n) => new Date(Date.parse(g + 'T12:00Z') + n * 864e5).toISOString().slice(0, 10);
 const distanza = (da, a) => Math.round((Date.parse(a + 'T12:00Z') - Date.parse(da + 'T12:00Z')) / 864e5);
 const primoDi = (anno, mese) => `${anno}-${String(mese).padStart(2, '0')}-01`;
 const meseDi = g => +g.slice(5, 7);
@@ -68,7 +68,7 @@ export async function statoPeriodici() {
 
 // --- Calendario del telefono ---
 // Il collegamento apre un evento già compilato: Davide lo controlla e tocca Salva.
-function collegamento(titolo, giorno, dettagli, luogo = '', regola = '') {
+export function collegamento(titolo, giorno, dettagli, luogo = '', regola = '') {
   const g = giorno.replaceAll('-', '');
   return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: titolo, dates: `${g}T070000/${g}T073000`, ctz: 'Europe/Rome', details: dettagli, ...(luogo && { location: luogo }), ...(regola && { recur: regola }) }).toString().replaceAll('+', '%20');
 }
