@@ -61,7 +61,7 @@ const MANUALE = [
   ['Alzare o abbassare tutti i prezzi', 'In fondo al listino tocca "Alza o abbassa i prezzi", scegli la categoria e la percentuale. Vedi il risultato prima di confermare e puoi tornare indietro subito dopo.'],
   ['Usare Excel', 'Esporta il listino, modifica i prezzi al computer senza toccare la colonna "Codice", poi importa il file. Prima di confermare vedi quante voci sono pronte e quali righe sono state scartate.'],
   ['Importare un tuo listino', 'Va bene un file .xlsx o .csv con almeno il nome della voce e il costo. L\'app prova a riconoscere le colonne e tu puoi correggerle.'],
-  ['La banda in alto sui preventivi', 'In Azienda, "Carta intestata", scrivi la riga grande (insegna o motto) e la riga sotto. Appare in alto sulla prima pagina, in PDF e in Word, con il colore principale che scegli.'],
+  ['La banda in alto sui preventivi', 'In Azienda, "Carta intestata", scrivi la riga grande (insegna o motto) e la riga sotto. Appare in alto sulla prima pagina, in PDF e in Word, con il logo a sinistra e il colore principale che scegli.'],
   ['Usare la propria carta intestata', 'In Azienda, "Carta intestata", scegli "Usa il mio modello" e carica un PDF o un\'immagine. Regola lo spazio in alto e in basso finché il testo non copre la tua grafica.'],
   ['Fare il backup', 'In Azienda, "Backup e ripristino", crea il file e copialo su Google Drive o sul computer. Per passare a un altro telefono, installa l\'app lì e ripristina il file. Il file contiene anche cantieri, foto, fatture, lavori periodici e quaderno di campagna, quindi può essere grande. La chiave Gemini va reinserita.'],
 ];

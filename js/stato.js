@@ -5,7 +5,7 @@ import { avviso } from './util.js';
 export const PREDEFINITI = {
   azienda: { ragione: '', piva: '', cf: '', indirizzo: '', cap: '', comune: 'Torino', provincia: 'TO', telefono: '', email: '', pec: '', iban: '' },
   immagini: { logo: '', intestazione: '', sfondo: '' },
-  carta: { modo: 'componi', posizione: 'sinistra', insegna: '', sotto: '', colore: '#14452f', accento: '#d9a514', pie: '', margineAlto: 50, margineBasso: 30 },
+  carta: { modo: 'componi', posizione: 'sinistra', insegna: 'Intelligenza Naturale', sotto: '', colore: '#14452f', accento: '#d9a514', pie: '', margineAlto: 50, margineBasso: 30 },
   condizioni: {
     ricarico: 25, ricaricoPiante: 40, iva: 22, sconto: 0, validita: 30,
     // Ore di lavoro stimate per m², o per metro se la zona è una linea.
