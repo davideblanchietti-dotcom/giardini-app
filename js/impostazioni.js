@@ -131,11 +131,11 @@ export function vistaCondizioni(el) {
 }
 
 export function vistaSolleciti(el) {
-  const SOLLECITI = [['1', 'Primo, amichevole'], ['2', 'Secondo, amichevole'], ['3', 'Più deciso']];
+  const SOLLECITI = [['1', 'Molto amichevole'], ['2', 'Amichevole'], ['3', 'Più deciso']];
   el.innerHTML = `<h1>Solleciti</h1><h2>Dopo quanti giorni</h2>
     <p>Si contano dalla data della fattura. Se la scadenza arriva dopo il giorno del primo sollecito, si contano dalla scadenza: così nessuno riceve un sollecito prima del dovuto.</p>
     ${SOLLECITI.map(([n, nome]) => campo('solleciti', 'giorni' + n, nome, 'inputmode="numeric"')).join('')}
-    <h2>Che cosa scrivere</h2><p>L'app compila da sola <b>[nome]</b>, <b>[numero]</b>, <b>[data]</b> e <b>[importo]</b>, e in fondo aggiunge IBAN e firma. Puoi correggere ogni messaggio prima di inviarlo.</p>
+    <h2>Che cosa scrivere</h2><p>L'app compila da sola <b>[nome]</b>, <b>[numero]</b>, <b>[data]</b> e <b>[importo]</b>, e in fondo aggiunge IBAN e firma. Prima di ogni invio scegli tu quale testo usare e puoi correggerlo.</p>
     ${SOLLECITI.map(([n, nome]) => area('solleciti', 'testo' + n, nome, 9)).join('')}${salvataggio}`;
   // Ogni sollecito viene dopo quello prima.
   const dopo = (prima, poi) => v => {

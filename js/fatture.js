@@ -4,7 +4,7 @@ import { S } from './stato.js';
 import { cantieri, fatture, fattura, salvaFattura, eliminaFattura } from './db.js';
 import { anteprima } from './preventivi.js';
 import { oggi } from './quaderno.js';
-import { piu, collegamento } from './periodici.js';
+import { piu, distanza, collegamento } from './periodici.js';
 import { numeroWhatsApp } from './meteo.js';
 import { $, $$, esc, avviso, chiedi, finestra, scegliFile, numero, perCampo, centesimi, euro, nuovoId, icona } from './util.js';
 
@@ -55,7 +55,7 @@ export async function vistaFatture(el) {
     ${pagate.length ? `<details ${aperte.length ? '' : 'open'}><summary>Pagate (${pagate.length})</summary>${pagate.map(rigaFattura).join('')}</details>` : ''}
     ${tutte.length ? '' : '<p class="vuoto">Non hai ancora aggiunto fatture.</p>'}
     <a class="scelta" href="#solleciti"><b>Solleciti</b><span>Dopo ${S.solleciti.giorni1}, ${S.solleciti.giorni2} e ${S.solleciti.giorni3} giorni: cambia giorni e testi</span>${icona('avanti')}</a>
-    <p class="aiuto">L'app ti mostra chi sollecitare quando la apri. A app chiusa non arrivano avvisi: se ti serve, da ogni fattura puoi mettere un promemoria nel calendario.</p>`;
+    <p class="aiuto">Nessun sollecito parte da solo: scegli tu se, quando e con quale testo. L'app ti mostra chi sollecitare quando la apri. A app chiusa non arrivano avvisi: se ti serve, da ogni fattura puoi mettere un promemoria nel calendario.</p>`;
   $('#nuova', el).onclick = () => schedaFattura(null);
 }
 
@@ -137,10 +137,11 @@ function segnaPagata(f, cambia) {
 }
 
 function schedaSollecito(f, fatto) {
-  const { telefono, email } = f.cliente, n = numeroWhatsApp(telefono);
+  const { telefono, email } = f.cliente, n = numeroWhatsApp(telefono), passati = Math.max(0, distanza(f.data, oggi()));
   const d = finestra(`<h2>${f.solleciti.length ? `Sollecito numero ${f.solleciti.length + 1}` : 'Sollecito'} per ${esc(f.cliente.nome)}</h2>
+    <p>${passati === 1 ? 'È passato 1 giorno' : `Sono passati ${passati} giorni`} dalla data della fattura.</p>
     <p class="nota gialla">Prima controlla sul conto che il pagamento non sia già arrivato.</p>
-    <label class="campo"><span>Tono</span><select id="tono">${['Primo, amichevole', 'Secondo, amichevole', 'Più deciso'].map((t, i) => `<option value="${i + 1}" ${i + 1 === tono(f) ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+    <label class="campo"><span>Quale testo usare</span><select id="tono">${['Molto amichevole', 'Amichevole', 'Più deciso'].map((t, i) => `<option value="${i + 1}" ${i + 1 === tono(f) ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <label class="campo"><span>Puoi modificarlo</span><textarea id="testo" rows="14">${esc(messaggioSollecito(f))}</textarea></label>
     ${n || email ? '' : `<p class="nota gialla">Mancano telefono ed email. ${f.cantiere ? `<a href="#cantiere-${esc(f.cantiere)}">Aggiungili nel cantiere</a>` : 'Aggiungili con "Modifica".'}</p>`}
     <div class="azioni">${n ? '<button data-modo="whatsapp">WhatsApp</button><button class="secondario" data-modo="sms">SMS</button>' : ''}${email ? '<button class="secondario" data-modo="email">Email</button>' : ''}</div>

@@ -14,7 +14,7 @@ const PROPOSTE = {
 
 // --- Date, come testo AAAA-MM-GG ---
 export const piu = (g, n) => new Date(Date.parse(g + 'T12:00Z') + n * 864e5).toISOString().slice(0, 10);
-const distanza = (da, a) => Math.round((Date.parse(a + 'T12:00Z') - Date.parse(da + 'T12:00Z')) / 864e5);
+export const distanza = (da, a) => Math.round((Date.parse(a + 'T12:00Z') - Date.parse(da + 'T12:00Z')) / 864e5);
 const primoDi = (anno, mese) => `${anno}-${String(mese).padStart(2, '0')}-01`;
 const meseDi = g => +g.slice(5, 7);
 const annoDi = g => +g.slice(0, 4);
