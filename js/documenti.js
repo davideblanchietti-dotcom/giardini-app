@@ -1,6 +1,7 @@
 // Preventivo in PDF e in Word, sulla carta intestata scelta in Azienda.
 import { S } from './stato.js';
-import { pieAutomatico, datiTesta, coloriBanda, rametti, ramettiSvg, RAMETTI } from './carta.js';
+import { pieAutomatico, datiTesta, coloreStriscia } from './carta.js';
+import { BANDA, pianteBanda, bandaSvg } from './botanica.js';
 import { conti, gruppi, completa, totaleRiga, numeroDi, unitaBreve as unita } from './preventivi.js';
 import { caricaScript, euro, perCampo, dataIt } from './util.js';
 
@@ -53,7 +54,7 @@ export function strumentiTesto(normale) {
 
 export async function creaPdf(p, allegati) {
   await caricaScript('vendor/pdf-lib.min.js');
-  const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+  const { PDFDocument, StandardFonts, LineCapStyle, rgb } = window.PDFLib;
   const doc = await PDFDocument.create();
   doc.setTitle(`Preventivo ${numeroDi(p)}`); doc.setAuthor(S.azienda.ragione || ''); doc.setLanguage('it-IT');
   const normale = await doc.embedFont(StandardFonts.Helvetica), forte = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -105,25 +106,23 @@ export async function creaPdf(p, allegati) {
     pagina.drawLine({ start: { x: M, y }, end: { x: L - M, y }, thickness: 3, color: primo });
     y -= 22;
   }
-  // Banda a tutta larghezza: logo, insegna e nome sui rametti, poi una striscia con i contatti.
+  // Banda a tutta larghezza: logo, insegna e nome davanti alle piante, poi una striscia con i contatti.
   function banda({ insegna, nome, contatti }) {
-    const [ll, la] = img.logo ? dentro(img.logo.width, img.logo.height, 40 * MM, 24 * MM) : [0, 0], orlo = ll ? 1.5 * MM : 0, lw = ll + 2 * orlo, lh = la + 2 * orlo;
-    const x = M + (ll ? lw + 6 * MM : 0), largo = L - M - x - 34 * MM, { striscia } = coloriBanda();
-    let corpo = 28;
-    while (corpo > 18 && forte.widthOfTextAtSize(pulito(insegna), corpo) > largo) corpo--; // su una riga sola, se ci sta
-    const blocchi = [...aCapo(insegna, forte, corpo, largo).map(t => [t, corpo, corpo * 1.15]), ...aCapo(nome, forte, 15, largo).map(t => [t, 15, 20])].filter(b => b[0]);
-    const h = blocchi.reduce((t, b) => t + b[2], 0), alta = Math.max(h + 14 * MM, lh + 14 * MM, 37 * MM), base = A - alta, k = alta / RAMETTI.a;
+    const [ll, la] = img.logo ? dentro(img.logo.width, img.logo.height, 36 * MM, 24 * MM) : [0, 0], orlo = ll ? 1.5 * MM : 0, lw = ll + 2 * orlo, lh = la + 2 * orlo;
+    const x = M + (ll ? lw + 6 * MM : 0), largo = L - M - x - 50 * MM;
+    const stringi = (t, max, min) => { while (max > min && forte.widthOfTextAtSize(pulito(t), max) > largo) max -= 0.5; return max; }; // su una riga sola, se ci sta
+    const corpo = stringi(insegna, 28, 18), sotto = stringi(nome, 15, 11);
+    const blocchi = [...aCapo(insegna, forte, corpo, largo).map(t => [t, corpo, corpo * 1.15]), ...aCapo(nome, forte, sotto, largo).map(t => [t, sotto, sotto * 1.33])].filter(b => b[0]);
+    const h = blocchi.reduce((t, b) => t + b[2], 0), alta = Math.max(h + 14 * MM, 41 * MM), base = A - alta, k = L / BANDA.l;
     pagina.drawRectangle({ x: 0, y: base, width: L, height: alta, color: primo });
-    for (const r of rametti()) {
-      const dove = { x: L - RAMETTI.l * k, y: A, scale: k };
-      pagina.drawSvgPath(r.gambo, { ...dove, borderColor: esa(r.colore), borderWidth: 2.5 });
-      pagina.drawSvgPath(r.foglie, { ...dove, color: esa(r.colore) });
+    for (const p of pianteBanda()) {
+      pagina.drawSvgPath(p.d, { x: 0, y: base + BANDA.a * k, scale: k, borderColor: esa(p.tratto), borderWidth: p.spessore, borderLineCap: LineCapStyle.Round, ...(p.pieno ? { color: esa(p.pieno) } : {}) });
     }
     const s = contatti.length ? 8.5 * MM : 0;
-    // Copre le foglie che escono sotto la banda.
+    // Copre i gambi che escono sotto la banda.
     pagina.drawRectangle({ x: 0, y: base - 40 * MM, width: L, height: 40 * MM, color: bianco });
     if (s) {
-      pagina.drawRectangle({ x: 0, y: base - s, width: L, height: s, color: esa(striscia) });
+      pagina.drawRectangle({ x: 0, y: base - s, width: L, height: s, color: esa(coloreStriscia()) });
       let c = 9.5;
       const largoDi = t => normale.widthOfTextAtSize(pulito(t), c);
       while (c > 6 && contatti.reduce((t, r) => t + largoDi(r), 0) + 12 * (contatti.length - 1) > L - 2 * M) c -= 0.5;
@@ -244,33 +243,34 @@ export async function creaWord(p, allegati) {
   async function bandaWord({ insegna, nome, contatti }) {
     const LARGO = 11906, niente = { style: D.BorderStyle.NONE, size: 0, color: 'auto' }, bordi = { top: niente, left: niente, right: niente, bottom: niente };
     const par = (s, o) => new D.Paragraph({ children: [t(s, { bold: true, color: 'FFFFFF', ...o })] });
-    const cella = (children, larga, fill, margini, altro) => new D.TableCell({ children, borders: bordi, width: { size: larga, type: D.WidthType.DXA }, verticalAlign: D.VerticalAlign.CENTER, shading: { type: D.ShadingType.CLEAR, fill, color: 'auto' }, margins: { top: 0, bottom: 0, left: 850, right: 850, ...margini }, ...altro });
+    const cella = (children, larga, fill, margini, altro) => new D.TableCell({ children, borders: bordi, width: { size: larga, type: D.WidthType.DXA }, verticalAlign: D.VerticalAlign.CENTER, ...(fill ? { shading: { type: D.ShadingType.CLEAR, fill, color: 'auto' } } : {}), margins: { top: 0, bottom: 0, left: 850, right: 850, ...margini }, ...altro });
     const logo = immagini.logo && await suBianco(immagini.logo), a = logo ? 850 + Math.ceil(logo.l * 15) : 0;
-    // I rametti hanno una cella loro, senza la parte vuota a sinistra del disegno.
-    const altaPx = 41 * PX, vuoto = 75, largaPx = altaPx * (RAMETTI.l - vuoto) / RAMETTI.a, f = Math.ceil(largaPx * 15), b = LARGO - a - f;
-    const penna = document.createElement('canvas').getContext('2d'), spazio = (b - (logo ? 340 : 850)) / 20 - 4;
+    const altaPx = 41 * PX, alta = Math.round(41 * 56.7), b = LARGO - a, riserva = 2835; // a destra il posto delle piante
+    const penna = document.createElement('canvas').getContext('2d'), spazio = (b - (logo ? 340 : 850) - 850 - riserva) / 20 - 4;
     // Ogni scritta su una riga: corpo più piccolo se accanto al logo c'è poco spazio.
     const corpo = (s, max, min) => { penna.font = `bold ${max}px Arial`; return Math.max(min, Math.min(max, Math.floor(max * spazio / penna.measureText(s).width))); };
-    const alta = Math.round(41 * 56.7), scritte = [par(insegna, { size: corpo(insegna, 28, 18) * 2 }), ...(nome ? [par(nome, { size: corpo(nome, 15, 11) * 2 })] : [])];
+    const scritte = [par(insegna, { size: corpo(insegna, 28, 18) * 2 }), ...(nome ? [par(nome, { size: corpo(nome, 15, 11) * 2 })] : [])];
     const riga = (children, value) => new D.TableRow({ height: { value, rule: D.HeightRule.EXACT }, children });
-    const foglie = new D.ImageRun({ type: 'png', data: await byteDi(await ramettiPng(vuoto)), transformation: { width: Math.round(largaPx), height: Math.round(altaPx) } });
-    const celle = [...(logo ? [cella([new D.Paragraph({ children: [await immagine(logo.src, logo.l, 1e4)] })], a, primo, { right: 0 })] : []), cella(scritte, b, primo, { left: logo ? 340 : 850, right: 0 }), cella([new D.Paragraph({ children: [foglie] })], f, primo, { left: 0, right: 0 }, { verticalAlign: D.VerticalAlign.TOP })];
+    // Le celle sono trasparenti: colore e piante stanno in un'immagine dietro, larga quanto il foglio.
+    const fondo = new D.ImageRun({ type: 'png', data: await byteDi(await bandaPng()), transformation: { width: Math.round(210 * PX), height: Math.round(altaPx) },
+      floating: { behindDocument: true, horizontalPosition: { relative: D.HorizontalPositionRelativeFrom.PAGE, offset: 0 }, verticalPosition: { relative: D.VerticalPositionRelativeFrom.PAGE, offset: 0 } } });
+    const celle = [...(logo ? [cella([new D.Paragraph({ children: [await immagine(logo.src, logo.l, 1e4)] })], a, null, { right: 0 })] : []), cella(scritte, b, null, { left: logo ? 340 : 850, right: 850 + riserva })];
     const posti = [{ type: D.TabStopType.CENTER, position: 5103 }, { type: D.TabStopType.RIGHT, position: 10206 }].slice(contatti.length > 2 ? 0 : 1);
-    const contattiRiga = riga([cella([new D.Paragraph({ tabStops: posti, children: [t(contatti.join('\t'), { size: 19, color: primo })] })], LARGO, coloriBanda().striscia.slice(1), {}, { columnSpan: celle.length })], 482);
-    return new D.Header({ children: [new D.Table({ columnWidths: logo ? [a, b, f] : [b, f], width: { size: LARGO, type: D.WidthType.DXA }, indent: { size: -850, type: D.WidthType.DXA }, layout: D.TableLayoutType.FIXED,
-      borders: { ...bordi, insideHorizontal: niente, insideVertical: niente }, rows: [riga(celle, alta), ...(contatti.length ? [contattiRiga] : [])] }), new D.Paragraph({ children: [t('', { size: 12 })] })] });
+    const contattiRiga = riga([cella([new D.Paragraph({ tabStops: posti, children: [t(contatti.join('\t'), { size: 19, color: primo })] })], LARGO, coloreStriscia().slice(1), {}, { columnSpan: celle.length })], 482);
+    return new D.Header({ children: [new D.Table({ columnWidths: logo ? [a, b] : [b], width: { size: LARGO, type: D.WidthType.DXA }, indent: { size: -850, type: D.WidthType.DXA }, layout: D.TableLayoutType.FIXED,
+      borders: { ...bordi, insideHorizontal: niente, insideVertical: niente }, rows: [riga(celle, alta), ...(contatti.length ? [contattiRiga] : [])] }), new D.Paragraph({ children: [fondo, t('', { size: 12 })] })] });
   }
-  async function ramettiPng(vuoto) {
+  async function bandaPng() {
     const i = new Image(), c = document.createElement('canvas');
-    c.width = (RAMETTI.l - vuoto) * 4; c.height = RAMETTI.a * 4;
-    i.src = 'data:image/svg+xml,' + encodeURIComponent(ramettiSvg(`width="${RAMETTI.l * 4}" height="${c.height}"`));
+    c.width = BANDA.l * 3; c.height = BANDA.a * 3;
+    i.src = 'data:image/svg+xml,' + encodeURIComponent(bandaSvg(`width="${c.width}" height="${c.height}"`, true));
     await i.decode();
-    c.getContext('2d').drawImage(i, -vuoto * 4, 0);
+    c.getContext('2d').drawImage(i, 0, 0);
     return c.toDataURL('image/png');
   }
   // Il logo su un riquadro bianco, per leggerlo sopra il colore. l: larghezza in pixel nel documento.
   async function suBianco(src) {
-    const b = await createImageBitmap(new Blob([await byteDi(src)])), k = Math.min(40 * PX / b.width, 24 * PX / b.height), orlo = 1.5 * PX / k, c = document.createElement('canvas');
+    const b = await createImageBitmap(new Blob([await byteDi(src)])), k = Math.min(36 * PX / b.width, 24 * PX / b.height), orlo = 1.5 * PX / k, c = document.createElement('canvas');
     c.width = Math.round(b.width + 2 * orlo); c.height = Math.round(b.height + 2 * orlo);
     const x = c.getContext('2d');
     x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, orlo, orlo);
