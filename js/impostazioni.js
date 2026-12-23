@@ -130,6 +130,15 @@ export function vistaCondizioni(el) {
   $('#iva', el).onchange = e => { S.condizioni.iva = +e.target.value; salva('condizioni'); };
 }
 
+export function vistaSoglie(el) {
+  el.innerHTML = `<h1>Quando avvisare</h1><p>Un cliente compare tra quelli da avvisare quando la previsione per il suo comune raggiunge uno di questi valori.</p>
+    ${campo('meteo', 'gelo', 'Gelo: minima di °C o meno', 'autocapitalize="off"', 'Per esempio -5')}${campo('meteo', 'caldo', 'Caldo: massima di °C o più', 'inputmode="decimal"')}
+    ${campo('meteo', 'pioggia', 'Pioggia: millimetri in un giorno', 'inputmode="decimal"')}${campo('meteo', 'neve', 'Neve: centimetri in un giorno', 'inputmode="decimal"')}
+    ${campo('meteo', 'vento', 'Vento medio: km/h', 'inputmode="decimal"', 'Le raffiche possono essere più forti')}
+    <p class="aiuto">Le allerte ufficiali della Protezione Civile compaiono sempre, qualunque valore scegli.</p>${salvataggio}`;
+  lega(el, 'meteo', { gelo: tra(-30, 10), caldo: tra(20, 50), pioggia: tra(1, 500), neve: tra(1, 200), vento: tra(10, 150) });
+}
+
 export function vistaGemini(el) {
   const mesi = Object.entries(S.spese.mesi).sort().reverse();
   const g = S.gemini;

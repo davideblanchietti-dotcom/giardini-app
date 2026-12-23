@@ -10,7 +10,7 @@ import { UNITA_PRODOTTO, TESTI } from './quaderno.js';
 import { ELEMENTI, LAVORI, FORME, RISCHI, SOLE } from './misure.js';
 import { $, avviso, chiedi, salvaFile, scegliFile, dataIt } from './util.js';
 
-const CHIAVI = ['azienda', 'immagini', 'carta', 'condizioni'];
+const CHIAVI = ['azienda', 'immagini', 'carta', 'condizioni', 'meteo'];
 
 export function vistaBackup(el) {
   el.innerHTML = `<h1>Backup e ripristino</h1>
@@ -124,7 +124,7 @@ function controllaTesta(d) {
   if (d.versione >= 2) {
     archivi.cantieri = d.cantieri.map(c => ({
       id: codice(c.id), cliente: { nome: txt(c.cliente?.nome) || 'Senza nome', telefono: txt(c.cliente?.telefono), email: txt(c.cliente?.email), cf: txt(c.cliente?.cf) },
-      indirizzo: txt(c.indirizzo), note: txt(c.note), sole: uno(SOLE, c.sole), altriRischi: txt(c.altriRischi),
+      indirizzo: txt(c.indirizzo), comune: txt(c.comune), avvisi: c.avvisi !== false, note: txt(c.note), sole: uno(SOLE, c.sole), altriRischi: txt(c.altriRischi),
       rischi: Object.fromEntries(Object.keys(RISCHI).filter(k => c.rischi?.[k]).map(k => [k, { nota: txt(c.rischi[k].nota) }])),
       creato: num(c.creato) ?? Date.now(), aggiornato: num(c.aggiornato) ?? Date.now(),
     }));

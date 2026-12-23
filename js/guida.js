@@ -6,7 +6,7 @@ import { listinoVuoto } from './listino.js';
 import { $, esc, finestra, VERSIONE } from './util.js';
 
 const TOUR = [
-  ['Home', 'Qui vedi cosa manca per completare la configurazione e se è ora di fare un backup. Da qui apri anche l\'archivio dei preventivi e il quaderno di campagna.'],
+  ['Home', 'Qui vedi cosa manca per completare la configurazione e se è ora di fare un backup. Da qui apri anche l\'archivio dei preventivi e il quaderno di campagna, e vedi i clienti da avvisare per il meteo.'],
   ['Cantieri', 'Un cantiere per ogni sopralluogo: cliente, foto con le misure, rischi e riepilogo dei lavori. Da qui crei render e preventivi.'],
   ['Piante', 'Il catalogo con i filtri, le piante che aggiungi tu e l\'elenco dei vivai.'],
   ['Listino', 'Manodopera, mezzi, materiali e piante. Per ogni voce scrivi quanto costa a te: il prezzo al cliente lo calcola l\'app.'],
@@ -47,6 +47,8 @@ const MANUALE = [
   ['Correggere la stima della manodopera', 'In Azienda, "Prezzi e condizioni", apri "Ore di lavoro per i preventivi" e scrivi quante ore ti servono per un metro quadro o un metro. Vale per i nuovi preventivi.'],
   ['Tenere il quaderno di campagna', 'Dalla Home apri "Quaderno di campagna" e tocca "Segna un trattamento", oppure fallo dal cantiere. Bastano luogo, prodotto e quantità. Poi completa numero di registrazione, piante, superficie e avversità, che il registro richiede. Segna ogni trattamento entro 30 giorni e conserva il registro per almeno tre anni.'],
   ['Scaricare il quaderno di campagna', 'In fondo al quaderno scegli PDF, da stampare e firmare, oppure Excel. Con i filtri scarichi un solo anno o un solo cliente. Trovi il file nei Download.'],
+  ['Avvisare i clienti per il meteo', 'Dalla Home apri "Allerte meteo". L\'app controlla i comuni dei tuoi cantieri e ti mostra chi avvisare: le allerte ufficiali della Protezione Civile e, separate, le previsioni. Tocca "WhatsApp": il messaggio è già scritto e basta inviarlo. L\'app controlla solo quando la apri, quindi nei giorni a rischio aprila dopo le 16, quando di norma esce il bollettino.'],
+  ['Scegliere chi avvisare', 'Nel cantiere, in "Cliente e note", controlla telefono e comune. Se un cliente non vuole avvisi, togli la spunta "Avvisa questo cliente per il meteo". I valori di gelo, caldo, pioggia, neve e vento si cambiano in fondo ad "Allerte meteo".'],
   ['Scegliere le piante', 'In Piante filtra per uso, esposizione, altezza e altro. Apri una scheda e tocca "Aggiungi al listino" per metterla tra i materiali che scegli nelle zone delle foto. Il prezzo indicativo è una stima: correggilo con quello del vivaio.'],
   ['Aggiungere una tua pianta', 'In Piante tocca "Tua pianta". Basta il nome, il resto serve per i filtri. Puoi aggiungere anche la foto, la disponibilità e il vivaio dove la trovi.'],
   ['Tenere aggiornati i vivai', 'In Piante tocca "Vivai". Puoi correggere i contatti, scrivere note come sconti e orari, aggiungere vivai o toglierli.'],

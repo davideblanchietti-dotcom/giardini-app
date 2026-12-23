@@ -15,6 +15,8 @@ export const PREDEFINITI = {
   },
   gemini: { chiave: '', provata: 0 },
   spese: { mesi: {} }, // render: numero e dollari per mese
+  meteo: { gelo: -5, caldo: 34, pioggia: 30, neve: 3, vento: 40 }, // da quali valori avvisare i clienti
+  meteoStato: { bollettino: null, bollettinoLetto: 0, bollettinoErrore: false, previsioni: {}, avvisati: {} }, // ultimi dati scaricati: fuori dal backup
   app: { avviata: false, passo: 0, tour: false, condizioniViste: false, ultimoBackup: 0 },
 };
 
