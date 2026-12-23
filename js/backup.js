@@ -1,7 +1,7 @@
 // Backup su file. Una riga per ogni parte, così anche molte foto non riempiono la memoria:
 // riga 1: dati, listino e cantieri. Righe seguenti: una foto o un render ciascuna.
 import { S, salva, PREDEFINITI, caricaStato } from './stato.js';
-import { vociListino, cantieri, idFoto, foto as leggiFoto, pianteSalvate, vivaiSalvati, idRender, render as leggiRender, preventivi, trattamenti, ripristinaTutto } from './db.js';
+import { vociListino, cantieri, idFoto, foto as leggiFoto, pianteSalvate, vivaiSalvati, idRender, render as leggiRender, preventivi, trattamenti, periodici, ripristinaTutto } from './db.js';
 import { CATEGORIE } from './dati.js';
 import { USI, LUCE, FOGLIA, CURA } from './catalogo.js';
 import { QUALITA, STAGIONI, MOMENTI, ETA } from './gemini.js';
@@ -18,13 +18,13 @@ export function vistaBackup(el) {
     <p class="nota ${S.app.ultimoBackup ? 'verde' : 'gialla'}">${S.app.ultimoBackup ? `Ultimo backup: ${dataIt(S.app.ultimoBackup)}` : 'Non hai ancora fatto un backup.'}</p>
     <button class="largo" id="crea">Crea il file di backup</button>
     <button class="secondario largo" id="ripristina">Ripristina da un file</button>
-    <p class="aiuto">Il file contiene dati azienda, IBAN, listino, clienti, cantieri, foto, render, preventivi e quaderno di campagna: conservalo con cura. La chiave Gemini non è inclusa.</p>`;
+    <p class="aiuto">Il file contiene dati azienda, IBAN, listino, clienti, cantieri, foto, render, preventivi, lavori periodici e quaderno di campagna: conservalo con cura. La chiave Gemini non è inclusa.</p>`;
   $('#crea', el).onclick = async () => {
     const b = $('#crea', el);
     b.disabled = true;
     try {
       const chiavi = await idFoto(), render = await idRender();
-      const testa = { app: 'giardini', versione: 6, creato: new Date().toISOString(), foto: chiavi.length, render: render.length, impostazioni: Object.fromEntries(CHIAVI.map(k => [k, S[k]])), listino: await vociListino(), cantieri: await cantieri(), piante: await pianteSalvate(), vivai: await vivaiSalvati(), preventivi: await preventivi(), trattamenti: await trattamenti() };
+      const testa = { app: 'giardini', versione: 7, creato: new Date().toISOString(), foto: chiavi.length, render: render.length, impostazioni: Object.fromEntries(CHIAVI.map(k => [k, S[k]])), listino: await vociListino(), cantieri: await cantieri(), piante: await pianteSalvate(), vivai: await vivaiSalvati(), preventivi: await preventivi(), trattamenti: await trattamenti(), periodici: await periodici() };
       const parti = [new Blob([JSON.stringify(testa)])];
       for (const [i, id] of chiavi.entries()) {
         b.textContent = `Preparo la foto ${i + 1} di ${chiavi.length}…`;
@@ -104,7 +104,7 @@ const codice = v => { if (typeof v !== 'string' || !/^[\w-]+$/.test(v)) throw ne
 const uno = (mappa, v, altrimenti = '') => Object.hasOwn(mappa, v) ? v : altrimenti;
 
 function controllaTesta(d) {
-  if (d?.app !== 'giardini' || ![1, 2, 3, 4, 5, 6].includes(d.versione) || !Array.isArray(d.listino)) throw new Error('formato');
+  if (d?.app !== 'giardini' || ![1, 2, 3, 4, 5, 6, 7].includes(d.versione) || !Array.isArray(d.listino)) throw new Error('formato');
   const impostazioni = {};
   for (const k of CHIAVI) {
     impostazioni[k] = structuredClone(PREDEFINITI[k]);
@@ -151,6 +151,12 @@ function controllaTesta(d) {
   if (d.versione >= 6) archivi.trattamenti = d.trattamenti.map(t => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(t.data) || !n(t.quantita)) throw new Error('trattamento');
     return { id: codice(t.id), data: t.data, ...Object.fromEntries(TESTI.map(k => [k, txt(t[k])])), quantita: t.quantita, unita: uno(UNITA_PRODOTTO, t.unita, 'ml'), superficie: num(t.superficie), creato: num(t.creato) ?? Date.now(), aggiornato: num(t.aggiornato) ?? Date.now() };
+  });
+  if (d.versione >= 7) archivi.periodici = d.periodici.map(p => {
+    const data = v => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)), mese = v => Number.isInteger(v) && v >= 1 && v <= 12;
+    if (!data(p.prossima)) throw new Error('lavoro periodico');
+    return { id: codice(p.id), cantiere: p.cantiere ? codice(p.cantiere) : '', cliente: txt(p.cliente), luogo: txt(p.luogo), lavoro: txt(p.lavoro) || 'Lavoro', note: txt(p.note), prossima: p.prossima,
+      settimane: Number.isInteger(p.settimane) && p.settimane > 0 ? p.settimane : 2, da: mese(p.da) ? p.da : 1, a: mese(p.a) ? p.a : 12, mesi: (p.mesi || []).filter(mese), fatti: (p.fatti || []).filter(data), creato: num(p.creato) ?? Date.now(), aggiornato: num(p.aggiornato) ?? Date.now() };
   });
   const t = Date.parse(d.creato);
   return { impostazioni, archivi, attese: d.foto, render: d.render || 0, quando: Number.isNaN(t) ? 'giorno sconosciuto' : dataIt(t) };

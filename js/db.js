@@ -1,6 +1,6 @@
 // Archivio sul telefono (IndexedDB).
 const NOME = 'giardini-app';
-const ARCHIVI = ['impostazioni', 'listino', 'cantieri', 'foto', 'piante', 'vivai', 'render', 'preventivi', 'trattamenti'];
+const ARCHIVI = ['impostazioni', 'listino', 'cantieri', 'foto', 'piante', 'vivai', 'render', 'preventivi', 'trattamenti', 'periodici'];
 let promessa;
 
 function apri() {
@@ -9,7 +9,8 @@ function apri() {
     // Versione 3: anche piante e vivai (solo aggiunte e modifiche: il catalogo è nel programma).
     // Versione 4: anche render. Versione 5: anche preventivi.
     // Versione 6: anche trattamenti (quaderno di campagna). Gli archivi esistenti restano intatti.
-    const r = indexedDB.open(NOME, 6);
+    // Versione 7: anche periodici (lavori da ripetere).
+    const r = indexedDB.open(NOME, 7);
     r.onupgradeneeded = () => {
       const esistenti = r.result.objectStoreNames;
       if (!esistenti.contains('impostazioni')) r.result.createObjectStore('impostazioni');
@@ -24,6 +25,7 @@ function apri() {
       }
       if (!esistenti.contains('preventivi')) r.result.createObjectStore('preventivi', { keyPath: 'id' }).createIndex('cantiere', 'cantiere');
       if (!esistenti.contains('trattamenti')) r.result.createObjectStore('trattamenti', { keyPath: 'id' });
+      if (!esistenti.contains('periodici')) r.result.createObjectStore('periodici', { keyPath: 'id' }).createIndex('cantiere', 'cantiere');
     };
     r.onsuccess = () => {
       r.result.onversionchange = () => { r.result.close(); promessa = undefined; };
@@ -72,10 +74,11 @@ const eliminaLegati = (archivio, indice, id) => {
     if (c) { archivio.delete(c.primaryKey); c.continue(); }
   };
 };
-export const eliminaCantiere = id => transazione(['cantieri', 'foto', 'render'], 'readwrite', t => {
+export const eliminaCantiere = id => transazione(['cantieri', 'foto', 'render', 'periodici'], 'readwrite', t => {
   t.objectStore('cantieri').delete(id);
   eliminaLegati(t.objectStore('foto'), 'cantiere', id);
   eliminaLegati(t.objectStore('render'), 'cantiere', id);
+  eliminaLegati(t.objectStore('periodici'), 'cantiere', id);
 });
 
 export const foto = id => transazione(['foto'], 'readonly', t => t.objectStore('foto').get(id));
@@ -106,6 +109,10 @@ export const eliminaPreventivo = id => transazione(['preventivi'], 'readwrite', 
 export const trattamenti = () => transazione(['trattamenti'], 'readonly', t => t.objectStore('trattamenti').getAll());
 export const salvaTrattamento = x => transazione(['trattamenti'], 'readwrite', t => { t.objectStore('trattamenti').put(x); });
 export const eliminaTrattamento = id => transazione(['trattamenti'], 'readwrite', t => { t.objectStore('trattamenti').delete(id); });
+
+export const periodici = () => transazione(['periodici'], 'readonly', t => t.objectStore('periodici').getAll());
+export const salvaPeriodico = p => transazione(['periodici'], 'readwrite', t => { t.objectStore('periodici').put(p); });
+export const eliminaPeriodico = id => transazione(['periodici'], 'readwrite', t => { t.objectStore('periodici').delete(id); });
 
 // Ripristino in un colpo solo: o entra tutto, o resta tutto com'era.
 // Gli archivi che il backup non contiene non vengono toccati.

@@ -10,7 +10,7 @@ export const UNITA_PRODOTTO = { ml: ['millilitri (ml)', 'l', 1000], l: ['litri (
 export const TESTI = ['ora', 'cantiere', 'cliente', 'luogo', 'coltura', 'prodotto', 'registrazione', 'avversita', 'fase', 'operatore', 'patentino', 'note'];
 const OBBLIGHI = { coltura: 'piante trattate', superficie: 'superficie', registrazione: 'numero di registrazione', avversita: 'avversità' };
 
-const oggi = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+export const oggi = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const giornoIt = g => g.split('-').reverse().join('/');
 const mancanti = t => Object.keys(OBBLIGHI).filter(k => !t[k]).map(k => OBBLIGHI[k]);
 export const ordinaTrattamenti = l => l.sort((a, b) => b.data.localeCompare(a.data) || b.ora.localeCompare(a.ora) || b.creato - a.creato);
