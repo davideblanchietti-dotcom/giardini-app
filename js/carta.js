@@ -8,8 +8,14 @@ export const pieAutomatico = () => {
     a.piva && `P.IVA ${a.piva}`, a.cf && a.cf !== a.piva && `C.F. ${a.cf}`, a.telefono && `Tel. ${a.telefono}`, a.email, a.pec && `PEC ${a.pec}`, a.iban && `IBAN ${a.iban}`].filter(Boolean).join(' · ');
 };
 
+// Nome e contatti in testa ai preventivi. Con l'insegna diventano una banda colorata su due righe.
+export const datiTesta = () => {
+  const { carta: c, azienda: a } = S, insegna = (c.insegna || '').trim();
+  return { insegna, nome: (insegna && (c.sotto || '').trim()) || a.ragione, righe: [[a.indirizzo, a.comune].filter(Boolean).join(', '), [a.telefono, a.email].filter(Boolean).join(' · ')].filter(Boolean) };
+};
+
 export function foglio(contenuto) {
-  const { carta: c, immagini: i, azienda: a } = S;
+  const { carta: c, immagini: i } = S, { insegna, nome, righe } = datiTesta();
   const stile = `--primo:${esc(c.colore)};--secondo:${esc(c.accento)}`;
   if (c.modo === 'modello') {
     return `<div class="foglio-cornice"><div class="foglio" style="${stile}">
@@ -17,8 +23,8 @@ export function foglio(contenuto) {
       <div class="f-corpo" style="padding-top:calc(var(--mm)*${+c.margineAlto});padding-bottom:calc(var(--mm)*${+c.margineBasso})">${contenuto}</div></div></div>`;
   }
   const testa = i.intestazione ? `<img class="f-intestazione" src="${esc(i.intestazione)}" alt="">` : `
-    <div class="f-testa ${esc(c.posizione)}">${i.logo ? `<img src="${esc(i.logo)}" alt="">` : ''}
-      <div><b>${esc(a.ragione || 'La tua azienda')}</b><span>${esc([a.indirizzo, a.comune].filter(Boolean).join(', '))}</span><span>${esc([a.telefono, a.email].filter(Boolean).join(' · '))}</span></div></div>`;
+    <div class="f-testa ${esc(c.posizione)} ${insegna ? 'banda' : ''}">${i.logo ? `<img src="${esc(i.logo)}" alt="">` : ''}
+      <div>${insegna ? `<b>${esc(insegna)}</b><strong>${esc(nome)}</strong>` : `<b>${esc(nome || 'La tua azienda')}</b>`}${righe.map(r => `<span>${esc(r)}</span>`).join('')}</div></div>`;
   return `<div class="foglio-cornice"><div class="foglio" style="${stile}">${testa}
     <div class="f-corpo">${contenuto}</div><div class="f-pie">${esc(c.pie || pieAutomatico())}</div></div></div>`;
 }

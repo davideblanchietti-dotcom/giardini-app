@@ -1,12 +1,11 @@
 // Preventivo in PDF e in Word, sulla carta intestata scelta in Azienda.
 import { S } from './stato.js';
-import { pieAutomatico } from './carta.js';
+import { pieAutomatico, datiTesta } from './carta.js';
 import { conti, gruppi, completa, totaleRiga, numeroDi, unitaBreve as unita } from './preventivi.js';
 import { caricaScript, euro, perCampo, dataIt } from './util.js';
 
 const MM = 72 / 25.4, L = 595.28, A = 841.89, M = 15 * MM; // A4 in punti, margine di 15 mm
 const byteDi = async sorgente => typeof sorgente === 'string' ? Uint8Array.from(atob(sorgente.slice(sorgente.indexOf(',') + 1)), c => c.charCodeAt(0)) : new Uint8Array(await sorgente.arrayBuffer());
-const datiAzienda = () => { const a = S.azienda; return { nome: a.ragione, righe: [[a.indirizzo, a.comune].filter(Boolean).join(', '), [a.telefono, a.email].filter(Boolean).join(' · ')].filter(Boolean) }; };
 const righeCliente = p => [p.cliente.nome, p.indirizzo, p.cliente.cf && `C.F. / P.IVA ${p.cliente.cf}`].filter(Boolean);
 const righeConti = p => {
   const c = conti(p);
@@ -89,8 +88,9 @@ export async function creaPdf(p, allegati) {
       y = A - a - 22;
       return;
     }
-    const { nome, righe } = datiAzienda(), centro = carta.posizione === 'centro', destra = carta.posizione === 'destra';
+    const { insegna, nome, righe } = datiTesta(), centro = carta.posizione === 'centro', destra = carta.posizione === 'destra';
     const [ll, la] = img.logo ? dentro(img.logo.width, img.logo.height, 50 * MM, 26 * MM) : [0, 0];
+    if (insegna) return banda({ insegna, nome, righe, centro, destra, ll, la });
     const alto = y, spazio = ll ? 16 : 0, largo = centro ? L - 2 * M : L - 2 * M - ll - spazio;
     if (ll) pagina.drawImage(img.logo, { x: centro ? (L - ll) / 2 : destra ? L - M - ll : M, y: alto - la, width: ll, height: la });
     const blocchi = [...aCapo(nome, forte, 15, largo).map(t => [t, forte, 15, primo]), ...righe.flatMap(r => aCapo(r, normale, 9, largo)).map(t => [t, normale, 9, grigio])].filter(b => b[0]);
@@ -104,6 +104,30 @@ export async function creaPdf(p, allegati) {
     y = Math.min(alto - la, yy + 6) - 8;
     pagina.drawLine({ start: { x: M, y }, end: { x: L - M, y }, thickness: 3, color: primo });
     y -= 22;
+  }
+  // Banda a tutta larghezza: insegna grande, nome sotto, poi i contatti.
+  function banda({ insegna, nome, righe, centro, destra, ll, la }) {
+    const orlo = ll ? 2 * MM : 0, lw = ll + 2 * orlo, lh = la + 2 * orlo, spazio = ll ? 16 : 0, largo = centro ? L - 2 * M : L - 2 * M - lw - spazio;
+    let corpo = 28;
+    while (corpo > 18 && forte.widthOfTextAtSize(pulito(insegna), corpo) > largo) corpo--; // su una riga sola, se ci sta
+    const blocchi = [...aCapo(insegna, forte, corpo, largo).map(t => [t, forte, corpo, corpo * 1.15]), ...aCapo(nome, forte, 15, largo).map((t, i) => [t, forte, 15, i ? 19 : 22]),
+      ...righe.flatMap(r => aCapo(r, normale, 9.5, largo)).map((t, i) => [t, normale, 9.5, i ? 13 : 19])].filter(b => b[0]);
+    const h = blocchi.reduce((t, b) => t + b[3], 0), sopra = 10 * MM, sotto = 8 * MM;
+    const dentroAlto = centro ? h + (ll ? lh + 10 : 0) : Math.max(h, lh), alta = sopra + dentroAlto + sotto, base = A - alta;
+    pagina.drawRectangle({ x: 0, y: base, width: L, height: alta, color: primo });
+    pagina.drawRectangle({ x: 0, y: base - 3.5, width: L, height: 3.5, color: secondo });
+    if (ll) {
+      const x = centro ? (L - lw) / 2 : destra ? L - M - lw : M, ly = centro ? A - sopra - lh : base + sotto + (dentroAlto - lh) / 2;
+      pagina.drawRectangle({ x, y: ly, width: lw, height: lh, color: bianco });
+      pagina.drawImage(img.logo, { x: x + orlo, y: ly + orlo, width: ll, height: la });
+    }
+    let yy = base + sotto + (centro ? h : (dentroAlto + h) / 2);
+    for (const [t, font, c, passo] of blocchi) {
+      const w = font.widthOfTextAtSize(t, c);
+      yy -= passo;
+      scrivi(t, centro ? (L - w) / 2 : destra ? L - M - lw - spazio - w : M + lw + spazio, yy + c * 0.22, { font, corpo: c, colore: bianco });
+    }
+    y = base - 3.5 - 18;
   }
   const serve = h => { if (y - h < fondo + 6) { nuovaPagina(); return true; } return false; };
   function paragrafo(t, { font = normale, corpo = 9.5, colore = nero, dopo = 6 } = {}) {
@@ -205,7 +229,37 @@ export async function creaWord(p, allegati) {
   const misure = async src => { const b = await createImageBitmap(new Blob([await byteDi(src)])), m = [b.width, b.height]; b.close(); return m; };
   const immagine = async (src, maxL, maxA, altro = {}) => { const [l, a] = dentro(...await misure(src), maxL, maxA); return new D.ImageRun({ type: src.startsWith('data:image/png') ? 'png' : 'jpg', data: await byteDi(src), transformation: { width: Math.round(l), height: Math.round(a) }, ...altro }); };
 
-  let testata, piede, inizio = [];
+  // La banda sta nella testata della prima pagina, così arriva fino ai bordi del foglio.
+  async function bandaWord({ insegna, nome, righe, verso }) {
+    const centro = carta.posizione === 'centro', LARGO = 11906, niente = { style: D.BorderStyle.NONE, size: 0, color: 'auto' };
+    const par = (s, o, spacing = {}) => new D.Paragraph({ alignment: verso, spacing, children: [t(s, { color: 'FFFFFF', ...o })] });
+    const scritte = [par(insegna, { bold: true, size: 56 }), ...(nome ? [par(nome, { bold: true, size: 30 }, { before: 40 })] : []), ...righe.map((r, i) => par(r, { size: 19 }, { before: i ? 20 : 100 }))];
+    const cella = (children, larga, margini) => new D.TableCell({ children, width: { size: larga, type: D.WidthType.DXA }, verticalAlign: D.VerticalAlign.CENTER, shading: { type: D.ShadingType.CLEAR, fill: primo, color: 'auto' }, margins: { top: 560, bottom: 440, left: 850, right: 850, ...margini } });
+    let celle = [cella(scritte, LARGO)], colonne = [LARGO];
+    if (immagini.logo) {
+      const { src, l } = await suBianco(immagini.logo), logo = new D.Paragraph({ alignment: verso, spacing: { after: centro ? 160 : 0 }, children: [await immagine(src, l, 1e4)] });
+      if (centro) celle = [cella([logo, ...scritte], LARGO)];
+      else {
+        const a = 850 + Math.round(l * 15), b = LARGO - a, destra = carta.posizione === 'destra';
+        celle = destra ? [cella(scritte, b, { right: 280 }), cella([logo], a, { left: 0 })] : [cella([logo], a, { right: 0 }), cella(scritte, b, { left: 280 })];
+        colonne = destra ? [b, a] : [a, b];
+      }
+    }
+    const orlo = { style: D.BorderStyle.SINGLE, size: 24, color: secondo };
+    return new D.Header({ children: [new D.Table({ columnWidths: colonne, width: { size: LARGO, type: D.WidthType.DXA }, indent: { size: -850, type: D.WidthType.DXA }, layout: D.TableLayoutType.FIXED,
+      borders: { top: niente, left: niente, right: niente, bottom: orlo, insideHorizontal: niente, insideVertical: niente }, rows: [new D.TableRow({ children: celle })] }), new D.Paragraph({ children: [t('', { size: 12 })] })] });
+  }
+  // Il logo su un riquadro bianco, per leggerlo sopra il colore. l: larghezza in pixel nel documento.
+  async function suBianco(src) {
+    const b = await createImageBitmap(new Blob([await byteDi(src)])), k = Math.min(50 * PX / b.width, 26 * PX / b.height), orlo = 2 * PX / k, c = document.createElement('canvas');
+    c.width = Math.round(b.width + 2 * orlo); c.height = Math.round(b.height + 2 * orlo);
+    const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, orlo, orlo);
+    b.close();
+    return { src: c.toDataURL('image/png'), l: c.width * k };
+  }
+
+  let testata, piede, fascia, inizio = [];
   if (modello) {
     if (immagini.sfondo) testata = new D.Header({ children: [new D.Paragraph({ children: [new D.ImageRun({
       type: immagini.sfondo.startsWith('data:image/png') ? 'png' : 'jpg', data: await byteDi(immagini.sfondo), transformation: { width: Math.round(210 * PX), height: Math.round(297 * PX) },
@@ -213,14 +267,15 @@ export async function creaWord(p, allegati) {
     })] })] });
   } else {
     const verso = { sinistra: D.AlignmentType.LEFT, centro: D.AlignmentType.CENTER, destra: D.AlignmentType.RIGHT }[carta.posizione];
+    const { insegna, nome, righe } = datiTesta();
     if (immagini.intestazione) inizio.push(new D.Paragraph({ alignment: D.AlignmentType.CENTER, children: [await immagine(immagini.intestazione, largo, 70 * PX)] }));
+    else if (insegna) fascia = await bandaWord({ insegna, nome, righe, verso });
     else {
       if (immagini.logo) inizio.push(new D.Paragraph({ alignment: verso, children: [await immagine(immagini.logo, 50 * PX, 26 * PX)] }));
-      const { nome, righe } = datiAzienda();
       if (nome) inizio.push(new D.Paragraph({ alignment: verso, children: [t(nome, { bold: true, size: 30, color: primo })] }));
       righe.forEach(r => inizio.push(new D.Paragraph({ alignment: verso, children: [t(r, { size: 18, color: grigio })] })));
     }
-    inizio.push(new D.Paragraph({ children: [], spacing: { after: 200 }, border: { bottom: { style: D.BorderStyle.SINGLE, size: 24, color: primo, space: 4 } } }));
+    if (!fascia) inizio.push(new D.Paragraph({ children: [], spacing: { after: 200 }, border: { bottom: { style: D.BorderStyle.SINGLE, size: 24, color: primo, space: 4 } } }));
     piede = new D.Footer({ children: (carta.pie || pieAutomatico()).split('\n').map((r, i) => new D.Paragraph({ alignment: D.AlignmentType.CENTER, children: [t(r, { size: 15, color: grigio })], ...(i ? {} : { border: { top: { style: D.BorderStyle.SINGLE, size: 12, color: secondo, space: 6 } } }) })) });
   }
 
@@ -250,8 +305,8 @@ export async function creaWord(p, allegati) {
   const doc = new D.Document({
     title: `Preventivo ${numeroDi(p)}`, creator: S.azienda.ragione || 'Giardini', styles: { default: { document: { run: { font: 'Arial' } } } },
     sections: [{
-      properties: { page: { size: { width: 11906, height: 16838 }, margin: { left: 850, right: 850, top: modello ? Math.round(carta.margineAlto * 56.7) : 800, bottom: modello ? Math.round(carta.margineBasso * 56.7) : 1100, header: 300, footer: 400 } } },
-      ...(testata ? { headers: { default: testata } } : {}), ...(piede ? { footers: { default: piede } } : {}),
+      properties: { page: { size: { width: 11906, height: 16838 }, margin: { left: 850, right: 850, top: modello ? Math.round(carta.margineAlto * 56.7) : 800, bottom: modello ? Math.round(carta.margineBasso * 56.7) : 1100, header: fascia ? 0 : 300, footer: 400 } }, ...(fascia ? { titlePage: true } : {}) },
+      ...(testata ? { headers: { default: testata } } : fascia ? { headers: { first: fascia } } : {}), ...(piede ? { footers: { default: piede, first: piede } } : {}),
       children: [...inizio,
         new D.Paragraph({ tabStops: [{ type: D.TabStopType.RIGHT, position: 10200 }], spacing: { after: 160 }, children: [t(`Preventivo n. ${numeroDi(p)}`, { bold: true, size: 34, color: primo }), t(`\t${dataIt(p.data)}`)] }),
         ...righeCliente(p).map((r, i) => new D.Paragraph({ children: [t(r, i ? {} : { bold: true, size: 22 })] })),

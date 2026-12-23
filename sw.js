@@ -1,6 +1,6 @@
 // Conserva l'app sul telefono, così si apre anche senza rete.
 // A ogni pubblicazione va cambiata VERSIONE.
-const VERSIONE = '1.9.0';
+const VERSIONE = '1.9.1';
 const PREFISSO = 'giardini-app-';
 const CACHE = PREFISSO + VERSIONE;
 const FILE = [
