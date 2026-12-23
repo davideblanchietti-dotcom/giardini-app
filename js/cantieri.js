@@ -2,6 +2,8 @@ import { cantieri, cantiere, salvaCantiere, eliminaCantiere, fotoDi, salvaFoto, 
 import { creaPreventivo, rigaPreventivo, ordinati } from './preventivi.js';
 import { schedaTrattamento, collegaTrattamenti, ordinaTrattamenti, rigaTrattamento } from './quaderno.js';
 import { scegliFotoRender, schedina } from './render.js';
+import { COMUNI, comuneDaNome } from './comuni.js';
+import { comuneDi } from './meteo.js';
 import { ELEMENTI, LAVORI, RISCHI, SOLE, superficie, quantita, quanto, misuraBreve } from './misure.js';
 import { $, $$, esc, avviso, chiedi, finestra, scegliFile, fotoRidotta, nuovoId, icona, dataIt } from './util.js';
 
@@ -82,6 +84,9 @@ export async function vistaCantiere(el, id) {
       <label class="campo"><span>Altri rischi o vincoli</span><textarea data-c="altriRischi" rows="3">${esc(c.altriRischi)}</textarea></label></details>
     <details ${foto.length ? '' : 'open'}><summary>Cliente e note</summary>
       ${testo('cliente.nome', 'Nome del cliente', c.cliente.nome)}${testo('indirizzo', 'Indirizzo del cantiere', c.indirizzo)}
+      <label class="campo"><span>Comune, per le allerte meteo</span><input id="comune" list="elenco-comuni" value="${esc(c.comune)}" autocomplete="off"><small id="comune-esito"></small></label>
+      <datalist id="elenco-comuni">${COMUNI.map(x => `<option value="${esc(x.nome)}">`).join('')}</datalist>
+      <label class="spunta"><input type="checkbox" id="avvisa-cliente" ${c.avvisi === false ? '' : 'checked'}> Avvisa questo cliente per il meteo</label>
       ${testo('cliente.telefono', 'Telefono', c.cliente.telefono, 'type="tel"')}${testo('cliente.email', 'Email', c.cliente.email, 'type="email"')}
       ${testo('cliente.cf', 'Codice fiscale o P.IVA', c.cliente.cf, 'autocapitalize="characters"')}
       <label class="campo"><span>Note</span><textarea data-c="note" rows="4">${esc(c.note)}</textarea></label>
@@ -104,6 +109,15 @@ export async function vistaCantiere(el, id) {
     contatti();
     salva();
   });
+  const esito = () => {
+    const scritto = $('#comune', el).value.trim(), trovato = scritto ? comuneDaNome(scritto) : comuneDi(c), nota = $('#comune-esito', el);
+    nota.textContent = trovato ? `${scritto ? 'Uso' : "Ricavato dall'indirizzo:"} ${trovato.nome} (${trovato.prov})` : scritto ? "Non trovato: scegli un comune del Piemonte dall'elenco." : "Scrivi il comune: dall'indirizzo non lo riconosco.";
+    nota.className = trovato ? '' : 'errore';
+  };
+  esito();
+  $('[data-c="indirizzo"]', el).addEventListener('input', esito);
+  $('#comune', el).oninput = e => { c.comune = comuneDaNome(e.target.value)?.nome || ''; esito(); salva(); };
+  $('#avvisa-cliente', el).onchange = e => { c.avvisi = e.target.checked; salva(); };
   $$('[data-rischio]', el).forEach(i => i.onchange = () => {
     const k = i.dataset.rischio, nota = $(`[data-nota="${k}"]`, el);
     nota.hidden = !i.checked;

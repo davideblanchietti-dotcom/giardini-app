@@ -167,3 +167,11 @@ dl { margin: 8px 0; } dl div { display: grid; grid-template-columns: 130px 1fr; 
 .allegati { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
 .allegato img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; } .allegato span { display: flex; align-items: center; gap: 10px; min-height: 48px; }
 #pagine canvas { display: block; width: 100%; margin: 0 0 12px; border: 1px solid var(--linea); }
+
+/* Allerte meteo */
+.allerta { border-bottom: 1px solid var(--linea); } .allerta h2 { margin: 24px 0 0; } .allerta .aiuto { margin: 0; }
+.allerta ul { list-style: none; padding: 0; margin: 10px 0; } .allerta li { margin-bottom: 12px; }
+.allerta em { display: inline-block; font-style: normal; font-size: 14px; font-weight: 650; padding: 1px 8px; border-radius: 5px; border: 1px solid transparent; }
+.allerta .gialla { background: var(--giallo); } .allerta .arancione { background: #f59a3c; } .allerta .rossa { background: var(--rosso); color: #fff; } .allerta .previsione { background: #fff; border-color: #718078; }
+.nota button.testo { min-height: 48px; padding: 0 4px; color: inherit; }
+.tregiorni { display: block; margin-top: 6px; font-size: 15px; } .tregiorni > span { display: block; } .passo .tregiorni b { display: inline; font-size: inherit; }

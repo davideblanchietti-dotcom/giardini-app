@@ -130,6 +130,19 @@ export function vistaCondizioni(el) {
   $('#iva', el).onchange = e => { S.condizioni.iva = +e.target.value; salva('condizioni'); };
 }
 
+const TESTI_METEO = [['neve', 'Neve'], ['vento', 'Vento forte'], ['caldo', 'Caldo intenso'], ['pioggia', 'Pioggia abbondante'], ['gelo', 'Gelo'],
+  ['temporali', 'Allerta ufficiale per temporali'], ['idraulico', 'Allerta ufficiale per piene dei fiumi'], ['idrogeologico', 'Allerta ufficiale per frane e allagamenti']];
+export function vistaSoglie(el) {
+  el.innerHTML = `<h1>Soglie e testi</h1><h2>Quando avvisare</h2><p>Un cliente compare tra quelli da avvisare quando la previsione per il suo comune raggiunge uno di questi valori.</p>
+    ${campo('meteo', 'gelo', 'Gelo: minima di °C o meno', 'autocapitalize="off"', 'Per esempio -5')}${campo('meteo', 'caldo', 'Caldo: massima di °C o più', 'inputmode="decimal"')}
+    ${campo('meteo', 'pioggia', 'Pioggia: millimetri in un giorno', 'inputmode="decimal"')}${campo('meteo', 'neve', 'Neve: centimetri in un giorno', 'inputmode="decimal"')}
+    ${campo('meteo', 'vento', 'Vento medio: km/h', 'inputmode="decimal"', 'Le raffiche possono essere più forti')}
+    <p class="aiuto">Le allerte ufficiali della Protezione Civile compaiono sempre, qualunque valore scegli.</p>
+    <h2>Che cosa scrivere</h2><p>Il consiglio che il cliente legge nel messaggio, dopo l'allerta o la previsione. Se lasci vuoto un testo, il messaggio parte senza consiglio.</p>
+    ${TESTI_METEO.map(([k, n]) => area('meteo', 'testo_' + k, n)).join('')}${salvataggio}`;
+  lega(el, 'meteo', { gelo: tra(-30, 10), caldo: tra(20, 50), pioggia: tra(1, 500), neve: tra(1, 200), vento: tra(10, 150) });
+}
+
 export function vistaGemini(el) {
   const mesi = Object.entries(S.spese.mesi).sort().reverse();
   const g = S.gemini;
