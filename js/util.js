@@ -1,4 +1,4 @@
-export const VERSIONE = '1.8.0'; // uguale a quella in sw.js
+export const VERSIONE = '1.9.0'; // uguale a quella in sw.js
 
 export const $ = (sel, el = document) => el.querySelector(sel);
 export const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];

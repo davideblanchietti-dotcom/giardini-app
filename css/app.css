@@ -160,7 +160,7 @@ dl { margin: 8px 0; } dl div { display: grid; grid-template-columns: 130px 1fr; 
 .tavola { position: absolute; inset: 0; margin: auto; } .barra button { color: #fff; }
 
 /* Preventivi */
-.stato { flex: none; font-style: normal; font-size: 14px; font-weight: 650; padding: 1px 8px; border-radius: 5px; background: var(--giallo-chiaro); }
+.stato { flex: none; white-space: nowrap; font-style: normal; font-size: 14px; font-weight: 650; padding: 1px 8px; border-radius: 5px; background: var(--giallo-chiaro); }
 .stato.inviato { background: #dcebfb; } .stato.accettato { background: var(--verde-chiaro); } .stato.rifiutato { background: var(--rosso-chiaro); }
 .conti div { grid-template-columns: 1fr auto; } .conti .grande { border: 0; font-size: 22px; } .conti .grande :is(dt, dd) { font-weight: 750; color: var(--verde); }
 .solo { margin-bottom: 14px; }

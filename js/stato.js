@@ -27,6 +27,13 @@ export const PREDEFINITI = {
     testo_idraulico: '',
     testo_idrogeologico: '',
   },
+  solleciti: {
+    giorni1: 10, giorni2: 20, giorni3: 30, // dalla data della fattura
+    // [nome], [numero], [data] e [importo] li compila l'app.
+    testo1: 'Buongiorno [nome], spero che sia soddisfatto del lavoro in giardino! Le scrivo solo per ricordarle la fattura n. [numero] del [data], di [importo]. Se ha già provveduto, non tenga conto di questo messaggio. Grazie e a presto!',
+    testo2: "Buongiorno [nome], torno a scriverle per la fattura n. [numero] del [data], di [importo], che mi risulta ancora da saldare. Forse le è sfuggita: quando ha un momento, può controllare? Se le serve di nuovo la fattura o l'IBAN, glieli mando volentieri. Grazie!",
+    testo3: "Buongiorno [nome], nonostante i precedenti promemoria, la fattura n. [numero] del [data], di [importo], risulta ancora non pagata. Le chiedo di saldarla entro 7 giorni da questo messaggio, oppure di contattarmi subito se c'è un problema. Se ha già pagato, mi mandi per favore la ricevuta del bonifico. Cordiali saluti.",
+  },
   meteoStato: { bollettino: null, bollettinoLetto: 0, bollettinoErrore: false, previsioni: {}, avvisati: {} }, // ultimi dati scaricati: fuori dal backup
   app: { avviata: false, passo: 0, tour: false, condizioniViste: false, ultimoBackup: 0 },
 };

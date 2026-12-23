@@ -1,7 +1,7 @@
 // Backup su file. Una riga per ogni parte, così anche molte foto non riempiono la memoria:
-// riga 1: dati, listino e cantieri. Righe seguenti: una foto o un render ciascuna.
+// riga 1: dati, listino e cantieri. Righe seguenti: una foto, un render o una fattura ciascuna.
 import { S, salva, PREDEFINITI, caricaStato } from './stato.js';
-import { vociListino, cantieri, idFoto, foto as leggiFoto, pianteSalvate, vivaiSalvati, idRender, render as leggiRender, preventivi, trattamenti, periodici, ripristinaTutto } from './db.js';
+import { vociListino, cantieri, idFoto, foto as leggiFoto, pianteSalvate, vivaiSalvati, idRender, render as leggiRender, preventivi, trattamenti, periodici, fatture, ripristinaTutto } from './db.js';
 import { CATEGORIE } from './dati.js';
 import { USI, LUCE, FOGLIA, CURA } from './catalogo.js';
 import { QUALITA, STAGIONI, MOMENTI, ETA } from './gemini.js';
@@ -10,7 +10,7 @@ import { UNITA_PRODOTTO, TESTI } from './quaderno.js';
 import { ELEMENTI, LAVORI, FORME, RISCHI, SOLE } from './misure.js';
 import { $, avviso, chiedi, salvaFile, scegliFile, dataIt } from './util.js';
 
-const CHIAVI = ['azienda', 'immagini', 'carta', 'condizioni', 'meteo'];
+const CHIAVI = ['azienda', 'immagini', 'carta', 'condizioni', 'meteo', 'solleciti'];
 
 export function vistaBackup(el) {
   el.innerHTML = `<h1>Backup e ripristino</h1>
@@ -18,13 +18,13 @@ export function vistaBackup(el) {
     <p class="nota ${S.app.ultimoBackup ? 'verde' : 'gialla'}">${S.app.ultimoBackup ? `Ultimo backup: ${dataIt(S.app.ultimoBackup)}` : 'Non hai ancora fatto un backup.'}</p>
     <button class="largo" id="crea">Crea il file di backup</button>
     <button class="secondario largo" id="ripristina">Ripristina da un file</button>
-    <p class="aiuto">Il file contiene dati azienda, IBAN, listino, clienti, cantieri, foto, render, preventivi, lavori periodici e quaderno di campagna: conservalo con cura. La chiave Gemini non è inclusa.</p>`;
+    <p class="aiuto">Il file contiene dati azienda, IBAN, listino, clienti, cantieri, foto, render, preventivi, fatture, lavori periodici e quaderno di campagna: conservalo con cura. La chiave Gemini non è inclusa.</p>`;
   $('#crea', el).onclick = async () => {
     const b = $('#crea', el);
     b.disabled = true;
     try {
-      const chiavi = await idFoto(), render = await idRender();
-      const testa = { app: 'giardini', versione: 7, creato: new Date().toISOString(), foto: chiavi.length, render: render.length, impostazioni: Object.fromEntries(CHIAVI.map(k => [k, S[k]])), listino: await vociListino(), cantieri: await cantieri(), piante: await pianteSalvate(), vivai: await vivaiSalvati(), preventivi: await preventivi(), trattamenti: await trattamenti(), periodici: await periodici() };
+      const chiavi = await idFoto(), render = await idRender(), conti = await fatture();
+      const testa = { app: 'giardini', versione: 8, creato: new Date().toISOString(), foto: chiavi.length, render: render.length, fatture: conti.length, impostazioni: Object.fromEntries(CHIAVI.map(k => [k, S[k]])), listino: await vociListino(), cantieri: await cantieri(), piante: await pianteSalvate(), vivai: await vivaiSalvati(), preventivi: await preventivi(), trattamenti: await trattamenti(), periodici: await periodici() };
       const parti = [new Blob([JSON.stringify(testa)])];
       for (const [i, id] of chiavi.entries()) {
         b.textContent = `Preparo la foto ${i + 1} di ${chiavi.length}…`;
@@ -36,6 +36,7 @@ export function vistaBackup(el) {
         const { blob, ...dati } = await leggiRender(id);
         parti.push(new Blob(['\n', JSON.stringify({ ...dati, eRender: true, jpeg: await inBase64(blob) })]));
       }
+      for (const { pdf, ...dati } of conti) parti.push(new Blob(['\n', JSON.stringify({ ...dati, eFattura: true, pdf: pdf ? await inBase64(pdf) : '' })]));
       const oggi = new Date(), due = n => String(n).padStart(2, '0');
       const nome = `giardini-backup-${oggi.getFullYear()}-${due(oggi.getMonth() + 1)}-${due(oggi.getDate())}.json`;
       if (await salvaFile(nome, new Blob(parti, { type: 'application/json' }))) {
@@ -52,7 +53,7 @@ export function vistaBackup(el) {
 const inBase64 = blob => new Promise((ok, no) => {
   const r = new FileReader();
   r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1));
-  r.onerror = () => no(new Error('Non riesco a leggere una foto.'));
+  r.onerror = () => no(new Error('Non riesco a leggere una foto o un PDF.'));
   r.readAsDataURL(blob);
 });
 
@@ -79,10 +80,11 @@ export async function ripristina() {
       if (!b) b = controllaTesta(JSON.parse(r));
       else if (r.trim()) {
         const v = JSON.parse(r);
-        if (v.eRender) b.archivi.render.push(controllaRender(v)); else b.archivi.foto.push(controllaFoto(v));
+        if (v.eFattura) b.archivi.fatture.push(controllaFattura(v)); else if (v.eRender) b.archivi.render.push(controllaRender(v)); else b.archivi.foto.push(controllaFoto(v));
       }
     }
     if (b.archivi.foto && (b.archivi.foto.length !== b.attese || b.archivi.render.length !== b.render)) throw new Error('foto mancanti');
+    if (b.archivi.fatture && b.archivi.fatture.length !== b.fatture) throw new Error('fatture mancanti');
   } catch { avviso('Questo file non è un backup valido dell\'app, oppure è incompleto. I tuoi dati non sono cambiati.', 'errore'); return false; }
   const { listino, cantieri: cc, foto } = b.archivi;
   if (!await chiedi('Ripristinare il backup?', `Backup del ${b.quando}: ${listino.length} voci di listino${cc ? `, ${cc.length} cantieri e ${foto.length} foto. Tutti i dati attuali dell'app saranno sostituiti.` : '. È un backup senza cantieri: quelli che hai ora restano, gli altri dati saranno sostituiti.'}`, 'Ripristina', true)) return false;
@@ -104,7 +106,7 @@ const codice = v => { if (typeof v !== 'string' || !/^[\w-]+$/.test(v)) throw ne
 const uno = (mappa, v, altrimenti = '') => Object.hasOwn(mappa, v) ? v : altrimenti;
 
 function controllaTesta(d) {
-  if (d?.app !== 'giardini' || ![1, 2, 3, 4, 5, 6, 7].includes(d.versione) || !Array.isArray(d.listino)) throw new Error('formato');
+  if (d?.app !== 'giardini' || ![1, 2, 3, 4, 5, 6, 7, 8].includes(d.versione) || !Array.isArray(d.listino)) throw new Error('formato');
   const impostazioni = {};
   for (const k of CHIAVI) {
     impostazioni[k] = structuredClone(PREDEFINITI[k]);
@@ -158,8 +160,19 @@ function controllaTesta(d) {
     return { id: codice(p.id), cantiere: p.cantiere ? codice(p.cantiere) : '', cliente: txt(p.cliente), luogo: txt(p.luogo), lavoro: txt(p.lavoro) || 'Lavoro', note: txt(p.note), prossima: p.prossima,
       settimane: Number.isInteger(p.settimane) && p.settimane > 0 ? p.settimane : 2, da: mese(p.da) ? p.da : 1, a: mese(p.a) ? p.a : 12, mesi: (p.mesi || []).filter(mese), fatti: (p.fatti || []).filter(data), creato: num(p.creato) ?? Date.now(), aggiornato: num(p.aggiornato) ?? Date.now() };
   });
+  if (d.versione >= 8) archivi.fatture = [];
   const t = Date.parse(d.creato);
-  return { impostazioni, archivi, attese: d.foto, render: d.render || 0, quando: Number.isNaN(t) ? 'giorno sconosciuto' : dataIt(t) };
+  return { impostazioni, archivi, attese: d.foto, render: d.render || 0, fatture: d.fatture || 0, quando: Number.isNaN(t) ? 'giorno sconosciuto' : dataIt(t) };
+}
+
+function controllaFattura(f) {
+  const data = v => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)), forse = v => data(v) ? v : '';
+  if (!data(f.data) || !n(f.importo)) throw new Error('fattura');
+  return {
+    id: codice(f.id), cantiere: f.cantiere ? codice(f.cantiere) : '', cliente: { nome: txt(f.cliente?.nome) || 'Senza nome', telefono: txt(f.cliente?.telefono), email: txt(f.cliente?.email) },
+    numero: txt(f.numero), data: f.data, scadenza: forse(f.scadenza), importo: f.importo, inviata: forse(f.inviata), pagata: forse(f.pagata), solleciti: (f.solleciti || []).filter(data), attendi: forse(f.attendi), note: txt(f.note),
+    pdf: f.pdf ? new Blob([Uint8Array.from(atob(f.pdf), c => c.charCodeAt(0))], { type: 'application/pdf' }) : null, creato: num(f.creato) ?? Date.now(), aggiornato: num(f.aggiornato) ?? Date.now(),
+  };
 }
 
 function controllaRender(r) {
