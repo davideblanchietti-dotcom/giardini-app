@@ -25,21 +25,11 @@ async function ridotta(blob, lato = 1500) {
 }
 const dentro = (l, a, maxL, maxA) => { const k = Math.min(maxL / l, maxA / a); return [l * k, a * k]; };
 
-export async function creaPdf(p, allegati) {
-  await caricaScript('vendor/pdf-lib.min.js');
-  const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
-  const doc = await PDFDocument.create();
-  doc.setTitle(`Preventivo ${numeroDi(p)}`); doc.setAuthor(S.azienda.ragione || ''); doc.setLanguage('it-IT');
-  const normale = await doc.embedFont(StandardFonts.Helvetica), forte = await doc.embedFont(StandardFonts.HelveticaBold);
+// Per scrivere nei PDF: caratteri ammessi e a capo.
+export function strumentiTesto(normale) {
   const noti = new Set(normale.getCharacterSet());
   // I caratteri che il PDF non conosce diventano la lettera più vicina.
   const pulito = s => [...String(s ?? '').replace(/[\t\u00a0\u202f]/g, ' ').replace(/\r/g, '')].map(c => c === '\n' || noti.has(c.codePointAt(0)) ? c : [...c.normalize('NFD')].filter(x => noti.has(x.codePointAt(0))).join('') || '?').join('');
-  const esa = h => rgb(...[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255));
-  const primo = esa(S.carta.colore), secondo = esa(S.carta.accento), nero = rgb(0.08, 0.13, 0.1), grigio = rgb(0.35, 0.4, 0.37), bianco = rgb(1, 1, 1);
-  const immagine = async src => { const b = await byteDi(src); return src.startsWith('data:image/png') ? doc.embedPng(b) : doc.embedJpg(b); };
-  const { carta, immagini } = S, modello = carta.modo === 'modello';
-  const img = {};
-  for (const k of modello ? ['sfondo'] : ['logo', 'intestazione']) if (immagini[k]) img[k] = await immagine(immagini[k]);
 
   function aCapo(testo, font, corpo, largo) {
     const righe = [];
@@ -59,6 +49,23 @@ export async function creaPdf(p, allegati) {
     }
     return righe;
   }
+  return { pulito, aCapo };
+}
+
+export async function creaPdf(p, allegati) {
+  await caricaScript('vendor/pdf-lib.min.js');
+  const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+  const doc = await PDFDocument.create();
+  doc.setTitle(`Preventivo ${numeroDi(p)}`); doc.setAuthor(S.azienda.ragione || ''); doc.setLanguage('it-IT');
+  const normale = await doc.embedFont(StandardFonts.Helvetica), forte = await doc.embedFont(StandardFonts.HelveticaBold);
+  const { pulito, aCapo } = strumentiTesto(normale);
+  const esa = h => rgb(...[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255));
+  const primo = esa(S.carta.colore), secondo = esa(S.carta.accento), nero = rgb(0.08, 0.13, 0.1), grigio = rgb(0.35, 0.4, 0.37), bianco = rgb(1, 1, 1);
+  const immagine = async src => { const b = await byteDi(src); return src.startsWith('data:image/png') ? doc.embedPng(b) : doc.embedJpg(b); };
+  const { carta, immagini } = S, modello = carta.modo === 'modello';
+  const img = {};
+  for (const k of modello ? ['sfondo'] : ['logo', 'intestazione']) if (immagini[k]) img[k] = await immagine(immagini[k]);
+
   const pie = modello ? [] : aCapo(carta.pie || pieAutomatico(), normale, 7.5, L - 2 * M);
   const fondo = modello ? carta.margineBasso * MM : 12 * MM + pie.length * 10;
   let pagina, y;

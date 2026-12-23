@@ -1,14 +1,15 @@
 // Archivio sul telefono (IndexedDB).
 const NOME = 'giardini-app';
-const ARCHIVI = ['impostazioni', 'listino', 'cantieri', 'foto', 'piante', 'vivai', 'render', 'preventivi'];
+const ARCHIVI = ['impostazioni', 'listino', 'cantieri', 'foto', 'piante', 'vivai', 'render', 'preventivi', 'trattamenti'];
 let promessa;
 
 function apri() {
   return promessa ??= new Promise((ok, no) => {
     // Versione 1: impostazioni e listino. Versione 2: anche cantieri e foto.
     // Versione 3: anche piante e vivai (solo aggiunte e modifiche: il catalogo è nel programma).
-    // Versione 4: anche render. Versione 5: anche preventivi. Gli archivi esistenti restano intatti.
-    const r = indexedDB.open(NOME, 5);
+    // Versione 4: anche render. Versione 5: anche preventivi.
+    // Versione 6: anche trattamenti (quaderno di campagna). Gli archivi esistenti restano intatti.
+    const r = indexedDB.open(NOME, 6);
     r.onupgradeneeded = () => {
       const esistenti = r.result.objectStoreNames;
       if (!esistenti.contains('impostazioni')) r.result.createObjectStore('impostazioni');
@@ -22,6 +23,7 @@ function apri() {
         s.createIndex('foto', 'foto');
       }
       if (!esistenti.contains('preventivi')) r.result.createObjectStore('preventivi', { keyPath: 'id' }).createIndex('cantiere', 'cantiere');
+      if (!esistenti.contains('trattamenti')) r.result.createObjectStore('trattamenti', { keyPath: 'id' });
     };
     r.onsuccess = () => {
       r.result.onversionchange = () => { r.result.close(); promessa = undefined; };
@@ -99,6 +101,11 @@ export const preventiviDi = cantiereId => transazione(['preventivi'], 'readonly'
 export const preventivo = id => transazione(['preventivi'], 'readonly', t => t.objectStore('preventivi').get(id));
 export const salvaPreventivo = p => transazione(['preventivi'], 'readwrite', t => { t.objectStore('preventivi').put(p); });
 export const eliminaPreventivo = id => transazione(['preventivi'], 'readwrite', t => { t.objectStore('preventivi').delete(id); });
+
+// Restano anche se si elimina il cantiere: il registro va conservato.
+export const trattamenti = () => transazione(['trattamenti'], 'readonly', t => t.objectStore('trattamenti').getAll());
+export const salvaTrattamento = x => transazione(['trattamenti'], 'readwrite', t => { t.objectStore('trattamenti').put(x); });
+export const eliminaTrattamento = id => transazione(['trattamenti'], 'readwrite', t => { t.objectStore('trattamenti').delete(id); });
 
 // Ripristino in un colpo solo: o entra tutto, o resta tutto com'era.
 // Gli archivi che il backup non contiene non vengono toccati.

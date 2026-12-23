@@ -6,7 +6,7 @@ import { listinoVuoto } from './listino.js';
 import { $, esc, finestra, VERSIONE } from './util.js';
 
 const TOUR = [
-  ['Home', 'Qui vedi cosa manca per completare la configurazione e se è ora di fare un backup. Da qui apri anche l\'archivio dei preventivi.'],
+  ['Home', 'Qui vedi cosa manca per completare la configurazione e se è ora di fare un backup. Da qui apri anche l\'archivio dei preventivi e il quaderno di campagna.'],
   ['Cantieri', 'Un cantiere per ogni sopralluogo: cliente, foto con le misure, rischi e riepilogo dei lavori. Da qui crei render e preventivi.'],
   ['Piante', 'Il catalogo con i filtri, le piante che aggiungi tu e l\'elenco dei vivai.'],
   ['Listino', 'Manodopera, mezzi, materiali e piante. Per ogni voce scrivi quanto costa a te: il prezzo al cliente lo calcola l\'app.'],
@@ -45,6 +45,8 @@ const MANUALE = [
   ['Inviare il preventivo', 'Tocca "Prepara il PDF", controlla le pagine e poi "Invia": scegli WhatsApp o la posta. Il preventivo passa da solo a "Inviato". Con "Scarica in Word" ottieni un file da modificare al computer.'],
   ['Numeri dei preventivi', 'Il numero cresce da solo e riparte da 1 ogni anno. Se hai già fatto preventivi altrove, cambia il numero del primo in "Numero, data e cliente": i successivi continuano da lì.'],
   ['Correggere la stima della manodopera', 'In Azienda, "Prezzi e condizioni", apri "Ore di lavoro per i preventivi" e scrivi quante ore ti servono per un metro quadro o un metro. Vale per i nuovi preventivi.'],
+  ['Tenere il quaderno di campagna', 'Dalla Home apri "Quaderno di campagna" e tocca "Segna un trattamento", oppure fallo dal cantiere. Bastano luogo, prodotto e quantità. Poi completa numero di registrazione, piante, superficie e avversità, che il registro richiede. Segna ogni trattamento entro 30 giorni e conserva il registro per almeno tre anni.'],
+  ['Scaricare il quaderno di campagna', 'In fondo al quaderno scegli PDF, da stampare e firmare, oppure Excel. Con i filtri scarichi un solo anno o un solo cliente. Trovi il file nei Download.'],
   ['Scegliere le piante', 'In Piante filtra per uso, esposizione, altezza e altro. Apri una scheda e tocca "Aggiungi al listino" per metterla tra i materiali che scegli nelle zone delle foto. Il prezzo indicativo è una stima: correggilo con quello del vivaio.'],
   ['Aggiungere una tua pianta', 'In Piante tocca "Tua pianta". Basta il nome, il resto serve per i filtri. Puoi aggiungere anche la foto, la disponibilità e il vivaio dove la trovi.'],
   ['Tenere aggiornati i vivai', 'In Piante tocca "Vivai". Puoi correggere i contatti, scrivere note come sconti e orari, aggiungere vivai o toglierli.'],
@@ -54,7 +56,7 @@ const MANUALE = [
   ['Usare Excel', 'Esporta il listino, modifica i prezzi al computer senza toccare la colonna "Codice", poi importa il file. Prima di confermare vedi quante voci sono pronte e quali righe sono state scartate.'],
   ['Importare un tuo listino', 'Va bene un file .xlsx o .csv con almeno il nome della voce e il costo. L\'app prova a riconoscere le colonne e tu puoi correggerle.'],
   ['Usare la propria carta intestata', 'In Azienda, "Carta intestata", scegli "Usa il mio modello" e carica un PDF o un\'immagine. Regola lo spazio in alto e in basso finché il testo non copre la tua grafica.'],
-  ['Fare il backup', 'In Azienda, "Backup e ripristino", crea il file e copialo su Google Drive o sul computer. Per passare a un altro telefono, installa l\'app lì e ripristina il file. Il file contiene anche cantieri e foto, quindi può essere grande. La chiave Gemini va reinserita.'],
+  ['Fare il backup', 'In Azienda, "Backup e ripristino", crea il file e copialo su Google Drive o sul computer. Per passare a un altro telefono, installa l\'app lì e ripristina il file. Il file contiene anche cantieri, foto e quaderno di campagna, quindi può essere grande. La chiave Gemini va reinserita.'],
 ];
 
 export function vistaGuida(el) {
