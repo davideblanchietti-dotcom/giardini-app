@@ -122,15 +122,6 @@ const PREVISTI = {
   vento: [(g, s) => g.vento >= s.vento, g => `vento forte, in media circa ${Math.round(g.vento)} km/h`],
 };
 const RISCHIO = { temporali: 'temporali', idraulico: 'rischio idraulico (piene dei fiumi)', idrogeologico: 'rischio idrogeologico (frane e allagamenti)' };
-const CONSIGLI = {
-  temporali: 'Durante i temporali resti lontano dagli alberi e metta al riparo vasi e arredi leggeri.',
-  idraulico: 'Segua le indicazioni del suo Comune.', idrogeologico: 'Segua le indicazioni del suo Comune.',
-  gelo: 'Ripari i vasi e le piante delicate e svuoti l\'impianto di irrigazione, se è ancora aperto.',
-  caldo: 'Annaffi la mattina presto o la sera, non nelle ore calde.',
-  pioggia: 'Spenga l\'irrigazione automatica e controlli che gli scarichi siano liberi.',
-  neve: 'Se la neve si accumula, la faccia cadere dai rami di siepi e arbusti con delicatezza.',
-  vento: 'Metta al riparo vasi e arredi leggeri e non sosti sotto gli alberi.',
-};
 
 export function avvisiPer(comune) {
   const oggi = giornoDi(Date.now()), lista = [];
@@ -165,11 +156,11 @@ const daAvvisare = (d, lista) => lista.some(a => !S.meteoStato.avvisati[d.id]?.c
 
 export function messaggio(d, lista) {
   const ufficiali = lista.filter(a => a.colore), previste = lista.filter(a => !a.colore), riga = a => `- ${quando(a.giorno)}: ${a.testo}`;
-  const a = S.azienda;
+  const a = S.azienda, consigli = [...new Set(lista.map(x => S.meteo['testo_' + x.tipo]))].filter(Boolean);
   return [`Gentile ${d.nome},`, `le scrivo per il suo giardino a ${d.comune.nome}.`,
     ufficiali.length && `\nAllerta ufficiale della Protezione Civile:\n${ufficiali.map(riga).join('\n')}\nBollettino: ${PAGINA_UFFICIALE}`,
     previste.length && `\nPrevisioni del tempo (non sono un'allerta ufficiale e possono cambiare):\n${previste.map(riga).join('\n')}`,
-    `\n${[...new Set(lista.map(x => CONSIGLI[x.tipo]))].join('\n')}`,
+    consigli.length && `\n${consigli.join('\n')}`,
     `\nUn saluto${a.ragione ? `,\n${a.ragione}` : ''}${a.telefono ? `\n${a.telefono}` : ''}`].filter(Boolean).join('\n');
 }
 
@@ -261,7 +252,7 @@ export async function vistaMeteo(el) {
     ${senza.length ? `<h2>${m.length ? 'Nessun avviso nei dati disponibili' : 'Nessun avviso'}</h2>${senza.map(({ d }) => `<a class="passo" href="#cantiere-${esc(d.id)}"><span><b>${esc(d.nome)}</b><small>${esc(d.comune.nome)}</small>${treGiorni(d.comune)}</span>${icona('avanti')}</a>`).join('')}` : ''}
     ${ignoti.length ? `<h2>Comune da indicare</h2><p>Non riconosco il comune dall'indirizzo. Apri il cantiere e scrivilo in "Cliente e note". Sono compresi i comuni del Piemonte.</p>${ignoti.map(d => `<a class="passo" href="#cantiere-${esc(d.id)}"><span><b>${esc(d.nome)}</b><small>${esc(d.indirizzo || 'Indirizzo da inserire')}</small></span>${icona('avanti')}</a>`).join('')}` : ''}
     ${lista.length ? '' : '<p class="vuoto">Qui compaiono i clienti dei tuoi cantieri. Comincia da un sopralluogo.</p>'}
-    <a class="scelta" href="#soglie"><b>Quando avvisare</b><span>Gelo, caldo, pioggia, neve e vento</span>${icona('avanti')}</a>
+    <a class="scelta" href="#soglie"><b>Soglie e testi</b><span>Quando avvisare e che cosa scrivere</span>${icona('avanti')}</a>
     <p class="aiuto">Le temperature sono minima e massima. Il vento è quello medio più forte del giorno: le raffiche possono superarlo di molto. Il controllo parte quando apri l'app: a app chiusa non arrivano avvisi. Le allerte ufficiali riguardano temporali, piene e frane, di norma escono entro le 16 e valgono per oggi e domani.</p>
     <p class="aiuto">Fonti: <a href="${PAGINA_UFFICIALE}" target="_blank" rel="noopener">Dipartimento della Protezione Civile</a> per le allerte e <a href="https://www.met.no/en" target="_blank" rel="noopener">MET Norway</a> per le previsioni, elaborate dall'app. Comuni: ISTAT, openpolis e GeoNames. Dati con licenza <a href="https://creativecommons.org/licenses/by/4.0/deed.it" target="_blank" rel="noopener">CC BY 4.0</a>.</p>`;
   const rivedi = () => { if (el.isConnected) vistaMeteo(el); };

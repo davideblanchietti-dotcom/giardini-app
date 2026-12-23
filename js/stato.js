@@ -15,7 +15,18 @@ export const PREDEFINITI = {
   },
   gemini: { chiave: '', provata: 0 },
   spese: { mesi: {} }, // render: numero e dollari per mese
-  meteo: { gelo: -5, caldo: 34, pioggia: 30, neve: 3, vento: 40 }, // da quali valori avvisare i clienti
+  meteo: {
+    gelo: -5, caldo: 34, pioggia: 30, neve: 3, vento: 40, // da quali valori avvisare i clienti
+    // Consigli nel messaggio al cliente, modificabili nell'app.
+    testo_neve: 'Attenzione al carico della neve sulle piante: potrebbe causare rotture o cedimenti.',
+    testo_vento: 'Attenzione al vento forte: potrebbe causare la rottura di rami o piante.',
+    testo_caldo: 'Attenzione al caldo intenso: si assicuri che le piante e il prato abbiano sufficiente irrigazione.',
+    testo_pioggia: 'Attenzione alle forti piogge previste: sospenda le irrigazioni e faccia attenzione a eventuali smottamenti o ristagni.',
+    testo_gelo: "Attenzione al gelo: ripari i vasi e le piante delicate e svuoti l'impianto di irrigazione, se è ancora in funzione.",
+    testo_temporali: 'Attenzione ai temporali: metta al riparo vasi e arredi leggeri e non sosti sotto gli alberi.',
+    testo_idraulico: 'Attenzione al rischio di piene: stia lontano da fiumi e torrenti e segua le indicazioni del Comune.',
+    testo_idrogeologico: 'Attenzione a possibili frane e allagamenti: eviti le zone in pendenza e segua le indicazioni del Comune.',
+  },
   meteoStato: { bollettino: null, bollettinoLetto: 0, bollettinoErrore: false, previsioni: {}, avvisati: {} }, // ultimi dati scaricati: fuori dal backup
   app: { avviata: false, passo: 0, tour: false, condizioniViste: false, ultimoBackup: 0 },
 };
