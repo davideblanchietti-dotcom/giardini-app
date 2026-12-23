@@ -98,6 +98,11 @@ dialog.basso { margin-bottom: 90px; }
 .f-testa.destra { flex-direction: row-reverse; text-align: right; } .f-testa.centro { flex-direction: column; text-align: center; }
 .f-testa img { max-width: calc(var(--mm) * 50); max-height: calc(var(--mm) * 28); }
 .f-testa b, .f-testa span { display: block; } .f-testa b { font-size: 1.5em; color: var(--primo); }
+.f-banda { position: relative; display: flex; align-items: center; gap: calc(var(--mm) * 6); min-height: calc(var(--mm) * 37); padding: calc(var(--mm) * 7) calc(var(--mm) * 15); background: var(--primo); color: #fff; overflow: hidden; }
+.f-banda svg { position: absolute; right: 0; top: 0; height: 100%; } .f-banda > div { position: relative; flex: 1; padding-right: calc(var(--mm) * 34); }
+.f-banda img { position: relative; max-width: calc(var(--mm) * 43); max-height: calc(var(--mm) * 27); background: #fff; padding: calc(var(--mm) * 1.5); }
+.f-banda b { display: block; font-size: calc(var(--mm) * 9.4); line-height: 1.15; letter-spacing: -.01em; } .f-banda strong { display: block; font-size: calc(var(--mm) * 5.3); font-weight: 600; } .f-banda img ~ div b { font-size: calc(var(--mm) * 8.4); }
+.f-striscia { display: flex; justify-content: space-between; gap: calc(var(--mm) * 4); padding: calc(var(--mm) * 2.2) calc(var(--mm) * 15); color: var(--primo); font-size: calc(var(--mm) * 3.3); }
 .f-intestazione { width: 100%; max-height: calc(var(--mm) * 70); object-fit: contain; }
 .f-corpo { position: relative; flex: 1; padding: calc(var(--mm) * 10) calc(var(--mm) * 15); }
 .foglio h4 { font-size: 1.6em; margin: 0 0 .5em; color: var(--primo); } .foglio p { margin: 0 0 .7em; }

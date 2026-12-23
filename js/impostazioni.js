@@ -91,15 +91,17 @@ export function vistaCarta(el) {
     <div class="scambio"><button data-modo="componi" aria-pressed="${!modello}">Creala qui</button><button data-modo="modello" aria-pressed="${modello}">Usa il mio modello</button></div>
     ${modello ? `<p>Carica il foglio già pronto, in PDF o immagine. Farà da sfondo ai preventivi (del PDF uso la prima pagina).</p><div id="sfondo"></div>
       <div class="griglia2">${campo('carta', 'margineAlto', 'Spazio in alto (mm)', 'inputmode="numeric"')}${campo('carta', 'margineBasso', 'Spazio in basso (mm)', 'inputmode="numeric"')}</div>`
-    : `<h2>Logo</h2><div id="logo"></div>
-      <label class="campo"><span>Posizione del logo</span><select id="posizione">${['sinistra', 'centro', 'destra'].map(p => `<option ${p === c.posizione ? 'selected' : ''}>${p}</option>`).join('')}</select></label>
-      <h2>Intestazione pronta</h2><p>Se hai già una fascia con logo e dati, caricala: prende il posto dell'intestazione automatica.</p><div id="intestazione"></div>
+    : `<h2>Banda in alto</h2>${campo('carta', 'insegna', 'Riga grande', 'placeholder="Insegna o motto"')}${campo('carta', 'sotto', 'Riga sotto', `placeholder="${esc(S.azienda.ragione || 'Nome della tua azienda')}"`)}
+      <p class="aiuto">Con la riga grande compilata, i preventivi hanno una banda colorata con il logo a sinistra. Se la riga sotto è vuota uso la ragione sociale.</p>
+      <h2>Logo</h2><div id="logo"></div>
+      <label class="campo" id="dove-logo"><span>Posizione del logo</span><select id="posizione">${['sinistra', 'centro', 'destra'].map(p => `<option ${p === c.posizione ? 'selected' : ''}>${p}</option>`).join('')}</select></label>
+      <h2>Intestazione pronta</h2><p>Se hai già una fascia con logo e dati, caricala: prende il posto della banda. Per tornare alla banda, toccale "Togli".</p><div id="intestazione"></div>
       ${area('carta', 'pie', 'Piè di pagina')}<button type="button" class="secondario" id="auto">Compila con i dati azienda</button>`}
     <h2>Colori</h2><div class="griglia2">
       <label class="campo"><span>Principale</span><input type="color" id="colore" value="${esc(c.colore)}"></label>
       <label class="campo"><span>Secondario</span><input type="color" id="accento" value="${esc(c.accento)}"></label></div>
     <h2>Come verrà</h2><div id="foglio"></div>${salvataggio}`;
-  const mostra = () => { $('#foglio', el).innerHTML = foglio(contenutoDiProva()); };
+  const mostra = () => { if (!modello) $('#dove-logo', el).hidden = !!c.insegna; $('#foglio', el).innerHTML = foglio(contenutoDiProva()); };
   mostra();
   lega(el, 'carta', { margineAlto: tra(0, 150), margineBasso: tra(0, 100) }, mostra);
   $$('[data-modo]', el).forEach(b => b.onclick = () => { c.modo = b.dataset.modo; salva('carta'); vistaCarta(el); });
