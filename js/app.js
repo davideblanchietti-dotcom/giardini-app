@@ -10,6 +10,7 @@ import { vistaPreventivi, vistaPreventivo, rigaPreventivo, ordinati } from './pr
 import { vistaFatture, vistaFattura, statoFatture } from './fatture.js';
 import { vistaQuaderno } from './quaderno.js';
 import { vistaPeriodici, statoPeriodici } from './periodici.js';
+import { vistaGiro, statoGiro } from './giro.js';
 import { vistaMeteo, statoMeteo, controlla } from './meteo.js';
 import { vistaPiante, vistaPianta, vistaVivai } from './piante.js';
 import { vistaGuida, primoAvvio, tour } from './guida.js';
@@ -23,7 +24,7 @@ const VISTE = {
   cantieri: [vistaCantieri], cantiere: [vistaCantiere, 'cantieri'], foto: [vistaFoto, 'cantieri', true], // true: a tutto schermo
   preventivi: [vistaPreventivi, 'home'], preventivo: [vistaPreventivo, 'preventivi'],
   fatture: [vistaFatture, 'home'], fattura: [vistaFattura, 'fatture'], solleciti: [vistaSolleciti, 'fatture'],
-  periodici: [vistaPeriodici, 'home'], quaderno: [vistaQuaderno, 'home'], meteo: [vistaMeteo, 'home'], soglie: [vistaSoglie, 'meteo'],
+  giro: [vistaGiro, 'home'], periodici: [vistaPeriodici, 'home'], quaderno: [vistaQuaderno, 'home'], meteo: [vistaMeteo, 'home'], soglie: [vistaSoglie, 'meteo'],
   render: [vistaRender, 'cantieri'], confronto: [vistaConfronto, 'cantieri'], montaggio: [vistaMontaggio, 'cantieri', true],
 };
 const MENU = [['home', 'Home', 'casa'], ['cantieri', 'Cantieri', 'cantieri'], ['piante', 'Piante', 'piante'], ['listino', 'Listino', 'listino'], ['azienda', 'Azienda', 'azienda']];
@@ -60,15 +61,16 @@ async function vistaHome(el) {
   ];
   const recenti = (await cantieri()).sort((a, b) => b.aggiornato - a.aggiornato).slice(0, 3);
   const tutti = ordinati(await preventivi()), ultimi = tutti.slice(0, 2);
-  const segnati = (await trattamenti()).length, ripetuti = await statoPeriodici(), incassi = await statoFatture();
+  const segnati = (await trattamenti()).length, ripetuti = await statoPeriodici(), incassi = await statoFatture(), giro = await statoGiro();
   const fatti = passi.filter(p => p[2]).length;
   const vecchio = Date.now() - S.app.ultimoBackup > 14 * 864e5;
   el.innerHTML = `<section class="copertina">${DISEGNO}<h1>Sopralluoghi</h1><button class="chiaro largo" id="nuovo">${icona('piu')} Nuovo sopralluogo</button></section>
+    ${giro.resta ? `<a class="nota verde" href="#giro">${giro.testo}. <b>Apri il giro</b></a>` : ''}
     ${ripetuti.quanti ? `<a class="nota gialla" href="#periodici">${ripetuti.testo}. <b>Vedi i lavori</b></a>` : ''}
     ${incassi.quante ? `<a class="nota gialla" href="#fatture">${incassi.testo}. <b>Vedi le fatture</b></a>` : ''}
     <a class="nota gialla" id="avvisi-meteo" href="#meteo" hidden></a>
     ${recenti.length ? `<h2>Ultimi cantieri</h2>${recenti.map(rigaCantiere).join('')}` : ''}
-    <h2>Promemoria</h2><a class="scelta" href="#periodici"><b>Lavori periodici</b><span>${ripetuti.testo}</span>${icona('avanti')}</a>
+    <h2>Lavori</h2><a class="scelta" href="#giro"><b>Giro dei lavori</b><span>${giro.testo}</span>${icona('avanti')}</a><a class="scelta" href="#periodici"><b>Lavori periodici</b><span>${ripetuti.testo}</span>${icona('avanti')}</a>
     <h2>Preventivi</h2>${ultimi.map(rigaPreventivo).join('')}<a class="scelta" href="#preventivi"><b>Archivio preventivi</b><span>${tutti.length ? `${tutti.length} in tutto` : 'Si creano dal cantiere'}</span>${icona('avanti')}</a>
     <h2>Fatture</h2><a class="scelta" href="#fatture"><b>Fatture e solleciti</b><span>${incassi.testo}</span>${icona('avanti')}</a>
     <h2>Meteo</h2><a class="scelta" href="#meteo"><b>Allerte meteo</b><span id="meteo"></span>${icona('avanti')}</a>
