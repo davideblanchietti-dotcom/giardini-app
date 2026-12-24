@@ -1,16 +1,17 @@
 // Backup su file. Una riga per ogni parte, così anche molte foto non riempiono la memoria:
 // riga 1: dati, listino e cantieri. Righe seguenti: una foto, un render o una fattura ciascuna.
 import { S, salva, PREDEFINITI, caricaStato } from './stato.js';
-import { vociListino, cantieri, idFoto, foto as leggiFoto, pianteSalvate, vivaiSalvati, idRender, render as leggiRender, preventivi, trattamenti, periodici, fatture, ripristinaTutto } from './db.js';
+import { vociListino, cantieri, idFoto, foto as leggiFoto, pianteSalvate, vivaiSalvati, idRender, render as leggiRender, preventivi, trattamenti, periodici, fatture, giri, ripristinaTutto } from './db.js';
 import { CATEGORIE } from './dati.js';
 import { USI, LUCE, FOGLIA, CURA } from './catalogo.js';
 import { QUALITA, STAGIONI, MOMENTI, ETA } from './gemini.js';
 import { STATI } from './preventivi.js';
 import { UNITA_PRODOTTO, TESTI } from './quaderno.js';
+import { leggiPunto } from './giro.js';
 import { ELEMENTI, LAVORI, FORME, RISCHI, SOLE } from './misure.js';
 import { $, avviso, chiedi, salvaFile, scegliFile, dataIt } from './util.js';
 
-const CHIAVI = ['azienda', 'immagini', 'carta', 'condizioni', 'meteo', 'solleciti'];
+const CHIAVI = ['azienda', 'immagini', 'carta', 'condizioni', 'meteo', 'solleciti', 'giro'];
 
 export function vistaBackup(el) {
   el.innerHTML = `<h1>Backup e ripristino</h1>
@@ -18,13 +19,13 @@ export function vistaBackup(el) {
     <p class="nota ${S.app.ultimoBackup ? 'verde' : 'gialla'}">${S.app.ultimoBackup ? `Ultimo backup: ${dataIt(S.app.ultimoBackup)}` : 'Non hai ancora fatto un backup.'}</p>
     <button class="largo" id="crea">Crea il file di backup</button>
     <button class="secondario largo" id="ripristina">Ripristina da un file</button>
-    <p class="aiuto">Il file contiene dati azienda, IBAN, listino, clienti, cantieri, foto, render, preventivi, fatture, lavori periodici e quaderno di campagna: conservalo con cura. La chiave Gemini non è inclusa.</p>`;
+    <p class="aiuto">Il file contiene dati azienda, IBAN, listino, clienti, cantieri, foto, render, preventivi, fatture, lavori periodici, giri e quaderno di campagna: conservalo con cura. La chiave Gemini non è inclusa.</p>`;
   $('#crea', el).onclick = async () => {
     const b = $('#crea', el);
     b.disabled = true;
     try {
       const chiavi = await idFoto(), render = await idRender(), conti = await fatture();
-      const testa = { app: 'giardini', versione: 8, creato: new Date().toISOString(), foto: chiavi.length, render: render.length, fatture: conti.length, impostazioni: Object.fromEntries(CHIAVI.map(k => [k, S[k]])), listino: await vociListino(), cantieri: await cantieri(), piante: await pianteSalvate(), vivai: await vivaiSalvati(), preventivi: await preventivi(), trattamenti: await trattamenti(), periodici: await periodici() };
+      const testa = { app: 'giardini', versione: 9, creato: new Date().toISOString(), foto: chiavi.length, render: render.length, fatture: conti.length, impostazioni: Object.fromEntries(CHIAVI.map(k => [k, S[k]])), listino: await vociListino(), cantieri: await cantieri(), piante: await pianteSalvate(), vivai: await vivaiSalvati(), preventivi: await preventivi(), trattamenti: await trattamenti(), periodici: await periodici(), giri: await giri() };
       const parti = [new Blob([JSON.stringify(testa)])];
       for (const [i, id] of chiavi.entries()) {
         b.textContent = `Preparo la foto ${i + 1} di ${chiavi.length}…`;
@@ -106,7 +107,7 @@ const codice = v => { if (typeof v !== 'string' || !/^[\w-]+$/.test(v)) throw ne
 const uno = (mappa, v, altrimenti = '') => Object.hasOwn(mappa, v) ? v : altrimenti;
 
 function controllaTesta(d) {
-  if (d?.app !== 'giardini' || ![1, 2, 3, 4, 5, 6, 7, 8].includes(d.versione) || !Array.isArray(d.listino)) throw new Error('formato');
+  if (d?.app !== 'giardini' || ![1, 2, 3, 4, 5, 6, 7, 8, 9].includes(d.versione) || !Array.isArray(d.listino)) throw new Error('formato');
   const impostazioni = {};
   for (const k of CHIAVI) {
     impostazioni[k] = structuredClone(PREDEFINITI[k]);
@@ -126,7 +127,7 @@ function controllaTesta(d) {
   if (d.versione >= 2) {
     archivi.cantieri = d.cantieri.map(c => ({
       id: codice(c.id), cliente: { nome: txt(c.cliente?.nome) || 'Senza nome', telefono: txt(c.cliente?.telefono), email: txt(c.cliente?.email), cf: txt(c.cliente?.cf) },
-      indirizzo: txt(c.indirizzo), comune: txt(c.comune), avvisi: c.avvisi !== false, note: txt(c.note), sole: uno(SOLE, c.sole), altriRischi: txt(c.altriRischi),
+      indirizzo: txt(c.indirizzo), comune: txt(c.comune), avvisi: c.avvisi !== false, punto: leggiPunto(c.punto), note: txt(c.note), sole: uno(SOLE, c.sole), altriRischi: txt(c.altriRischi),
       rischi: Object.fromEntries(Object.keys(RISCHI).filter(k => c.rischi?.[k]).map(k => [k, { nota: txt(c.rischi[k].nota) }])),
       creato: num(c.creato) ?? Date.now(), aggiornato: num(c.aggiornato) ?? Date.now(),
     }));
@@ -158,9 +159,16 @@ function controllaTesta(d) {
     const data = v => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)), mese = v => Number.isInteger(v) && v >= 1 && v <= 12;
     if (!data(p.prossima)) throw new Error('lavoro periodico');
     return { id: codice(p.id), cantiere: p.cantiere ? codice(p.cantiere) : '', cliente: txt(p.cliente), luogo: txt(p.luogo), lavoro: txt(p.lavoro) || 'Lavoro', note: txt(p.note), prossima: p.prossima,
-      settimane: Number.isInteger(p.settimane) && p.settimane > 0 ? p.settimane : 2, da: mese(p.da) ? p.da : 1, a: mese(p.a) ? p.a : 12, mesi: (p.mesi || []).filter(mese), fatti: (p.fatti || []).filter(data), creato: num(p.creato) ?? Date.now(), aggiornato: num(p.aggiornato) ?? Date.now() };
+      settimane: Number.isInteger(p.settimane) && p.settimane > 0 ? p.settimane : 2, da: mese(p.da) ? p.da : 1, a: mese(p.a) ? p.a : 12, mesi: (p.mesi || []).filter(mese), fatti: (p.fatti || []).filter(data), minuti: num(p.minuti) || null, creato: num(p.creato) ?? Date.now(), aggiornato: num(p.aggiornato) ?? Date.now() };
   });
   if (d.versione >= 8) archivi.fatture = [];
+  if (d.versione >= 9) archivi.giri = d.giri.map(g => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(g.giorno)) throw new Error('giro');
+    return { giorno: g.giorno, manuale: !!g.manuale, tappe: g.tappe.map(t => ({ id: codice(t.id), periodico: t.periodico ? codice(t.periodico) : '', cantiere: t.cantiere ? codice(t.cantiere) : '', cliente: txt(t.cliente), luogo: txt(t.luogo), lavoro: txt(t.lavoro) || 'Lavoro', minuti: num(t.minuti) || 60, fatto: !!t.fatto })) };
+  });
+  impostazioni.giro.punto = leggiPunto(impostazioni.giro.punto);
+  if (!/^\d{2}:\d{2}$/.test(impostazioni.giro.inizio)) impostazioni.giro.inizio = PREDEFINITI.giro.inizio;
+  if (!(impostazioni.giro.ore >= 1 && impostazioni.giro.ore <= 16)) impostazioni.giro.ore = PREDEFINITI.giro.ore;
   const t = Date.parse(d.creato);
   return { impostazioni, archivi, attese: d.foto, render: d.render || 0, fatture: d.fatture || 0, quando: Number.isNaN(t) ? 'giorno sconosciuto' : dataIt(t) };
 }

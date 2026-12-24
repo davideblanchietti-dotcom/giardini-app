@@ -35,6 +35,7 @@ export const PREDEFINITI = {
     testo3: "Buongiorno [nome], nonostante i precedenti promemoria, la fattura n. [numero] del [data], di [importo], risulta ancora non pagata. Le chiedo di saldarla entro 7 giorni da questo messaggio, oppure di contattarmi subito se c'è un problema. Se ha già pagato, mi mandi per favore la ricevuta del bonifico. Cordiali saluti.",
   },
   meteoStato: { bollettino: null, bollettinoLetto: 0, bollettinoErrore: false, previsioni: {}, avvisati: {} }, // ultimi dati scaricati: fuori dal backup
+  giro: { punto: '', inizio: '08:00', ore: 8 }, // punto: "lat,lon" di partenza, vuoto per usare l'indirizzo dell'azienda
   app: { avviata: false, passo: 0, tour: false, condizioniViste: false, ultimoBackup: 0 },
 };
 

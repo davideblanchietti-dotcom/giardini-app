@@ -185,3 +185,9 @@ dl { margin: 8px 0; } dl div { display: grid; grid-template-columns: 130px 1fr; 
 .periodico { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--linea); } .periodico .voce { flex: 1; border: 0; } .periodico > .secondario { flex: none; }
 .mesi { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 a.bottone.largo { width: 100%; padding: 10px 18px; text-align: center; }
+
+/* Giro dei lavori */
+.giorni { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: end; margin-bottom: 16px; } .giorni .campo, .giorni .bottone { margin-bottom: 0; } .giorni .bottone { width: 54px; }
+.tappa { border-bottom: 2px solid var(--linea); padding-bottom: 6px; } .viaggio { margin: 12px 0; color: var(--grigio); font-size: 15px; }
+.tappa .chi { display: flex; gap: 12px; } .tappa .chi > i { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--verde); color: #fff; font-style: normal; font-weight: 750; font-size: 19px; }
+.tappa h2 { margin: 6px 0 0; } .tappa .chi p { margin: 0; } .tappa.finita .chi > i { background: var(--verde-chiaro); color: var(--verde); } .tappa .azioni > * { flex: 1 1 90px; margin: 0; }
