@@ -52,11 +52,12 @@ export function strumentiTesto(normale) {
   return { pulito, aCapo };
 }
 
-export async function creaPdf(p, allegati) {
+// Un PDF sulla carta intestata: prepara fogli e strumenti, poi "scriviCorpo" li usa. f.y è l'altezza a cui si è arrivati.
+export async function creaDocumento(titolo, scriviCorpo) {
   await caricaScript('vendor/pdf-lib.min.js');
   const { PDFDocument, StandardFonts, LineCapStyle, rgb } = window.PDFLib;
   const doc = await PDFDocument.create();
-  doc.setTitle(`Preventivo ${numeroDi(p)}`); doc.setAuthor(S.azienda.ragione || ''); doc.setLanguage('it-IT');
+  doc.setTitle(titolo); doc.setAuthor(S.azienda.ragione || ''); doc.setLanguage('it-IT');
   const normale = await doc.embedFont(StandardFonts.Helvetica), forte = await doc.embedFont(StandardFonts.HelveticaBold);
   const { pulito, aCapo } = strumentiTesto(normale);
   const esa = h => rgb(...[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255));
@@ -145,89 +146,99 @@ export async function creaPdf(p, allegati) {
     y -= dopo;
   }
 
-  nuovaPagina(true);
-  y -= 14;
-  scrivi(`Preventivo n. ${numeroDi(p)}`, M, y, { font: forte, corpo: 17, colore: primo });
-  scrivi(dataIt(p.data), L - M, y, { destra: true });
-  y -= 24;
-  scrivi('Spettabile cliente', M, y, { corpo: 8.5, colore: grigio });
-  y -= 4;
-  righeCliente(p).forEach((r, i) => paragrafo(r, { font: i ? normale : forte, corpo: i ? 9.5 : 11, dopo: 0 }));
-  y -= 10;
-  if (p.oggetto) paragrafo(`Oggetto: ${p.oggetto}`, { font: forte, corpo: 10.5 });
-  if (p.premessa) paragrafo(p.premessa);
-
-  const X = { quantita: 355, unita: 361, prezzo: 455, iva: 485, totale: L - M - 4 }; // bordi delle colonne
-  const largoVoce = 305 - M;
-  const testaTabella = () => {
-    y -= 18;
-    pagina.drawRectangle({ x: M, y, width: L - 2 * M, height: 18, color: primo });
-    const s = { font: forte, corpo: 8.5, colore: bianco }, b = y + 5.5;
-    scrivi('Descrizione', M + 4, b, s); scrivi('Quantità', X.quantita, b, { ...s, destra: true }); scrivi('Prezzo unit.', X.prezzo, b, { ...s, destra: true }); scrivi('IVA', X.iva, b, { ...s, destra: true }); scrivi('Totale', X.totale, b, { ...s, destra: true });
-  };
-  serve(60);
-  testaTabella();
-  for (const [g, righe] of gruppi(p)) {
-    if (serve(46)) testaTabella();
-    y -= 16;
-    scrivi(g, M + 4, y, { font: forte, corpo: 10, colore: primo });
-    y -= 5;
-    for (const r of righe) {
-      const testo = aCapo(r.descrizione, normale, 9.5, largoVoce);
-      if (serve(Math.min(testo.length * 12.5 + 8, 400))) testaTabella();
-      y -= 12;
-      testo.forEach((t, i) => {
-        if (i) { y -= 12.5; if (y < fondo + 8) { nuovaPagina(); testaTabella(); y -= 12; } }
-        scrivi(t, M + 4, y);
-        if (i) return;
-        if (r.quantita !== null) { scrivi(perCampo(r.quantita), X.quantita - 26, y, { destra: true }); scrivi(unita(r.unita), X.quantita - 22, y, { corpo: 8.5, colore: grigio }); }
-        if (r.prezzo !== null) scrivi(euro(r.prezzo), X.prezzo, y, { destra: true });
-        scrivi(`${perCampo(r.iva)}%`, X.iva, y, { destra: true, corpo: 8.5, colore: grigio });
-        scrivi(completa(r) ? euro(totaleRiga(r)) : 'da definire', X.totale, y, { destra: true });
-      });
-      y -= 5;
-      pagina.drawLine({ start: { x: M, y }, end: { x: L - M, y }, thickness: 0.5, color: secondo });
-    }
-  }
-  const totali = righeConti(p);
-  serve(totali.length * 16 + 24);
-  y -= 8;
-  for (const [i, [a, b]] of totali.entries()) {
-    const ultimo = i === totali.length - 1, s = ultimo ? { font: forte, corpo: 12, colore: primo } : {};
-    y -= ultimo ? 20 : 15;
-    if (ultimo) pagina.drawLine({ start: { x: 330, y: y + 15 }, end: { x: L - M, y: y + 15 }, thickness: 1.5, color: primo });
-    scrivi(a, 330, y, s); scrivi(b, X.totale, y, { ...s, destra: true });
-  }
-  y -= 22;
-  for (const [t, x] of condizioni(p)) { serve(34); paragrafo(t, { font: forte, dopo: 1 }); paragrafo(x, { dopo: 8 }); }
-  serve(60);
-  y -= 24;
-  scrivi('Data', M, y, { colore: grigio }); scrivi("Firma per accettazione", 300, y, { colore: grigio });
-  y -= 26;
-  for (const [a, b] of [[M, 200], [300, L - M]]) pagina.drawLine({ start: { x: a, y }, end: { x: b, y }, thickness: 0.7, color: grigio });
-
   const metti = async (blob, titolo, maxA) => {
     const r = await ridotta(blob), i = await doc.embedJpg(r.byte), [l, a] = dentro(r.l, r.a, L - 2 * M, maxA - 18);
     y -= 12; scrivi(titolo, M, y, { font: forte, corpo: 11, colore: primo }); y -= 6 + a;
     pagina.drawImage(i, { x: (L - l) / 2, y, width: l, height: a });
     y -= 10;
   };
+  const f = {
+    M, L, fondo, normale, forte, primo, secondo, grigio, bianco, aCapo, scrivi, paragrafo, serve, nuovaPagina, metti,
+    immagine: async (blob, lato) => { const r = await ridotta(blob, lato); return { img: await doc.embedJpg(r.byte), l: r.l, a: r.a }; },
+    get y() { return y; }, set y(v) { y = v; }, get pagina() { return pagina; },
+  };
+  nuovaPagina(true);
+  await scriviCorpo(f);
+  const pagine = doc.getPages();
+  if (pagine.length > 1) pagine.forEach((pg, i) => { pagina = pg; scrivi(`${i + 1} di ${pagine.length}`, L - M, modello ? 14 : 12, { destra: true, corpo: 7.5, colore: grigio }); });
+  return new Blob([await doc.save()], { type: 'application/pdf' });
+}
+
+export const creaPdf = (p, allegati) => creaDocumento(`Preventivo ${numeroDi(p)}`, async f => {
+  const { fondo, normale, forte, primo, secondo, grigio, bianco, aCapo, scrivi, paragrafo, serve, nuovaPagina, metti } = f;
+  f.y -= 14;
+  scrivi(`Preventivo n. ${numeroDi(p)}`, M, f.y, { font: forte, corpo: 17, colore: primo });
+  scrivi(dataIt(p.data), L - M, f.y, { destra: true });
+  f.y -= 24;
+  scrivi('Spettabile cliente', M, f.y, { corpo: 8.5, colore: grigio });
+  f.y -= 4;
+  righeCliente(p).forEach((r, i) => paragrafo(r, { font: i ? normale : forte, corpo: i ? 9.5 : 11, dopo: 0 }));
+  f.y -= 10;
+  if (p.oggetto) paragrafo(`Oggetto: ${p.oggetto}`, { font: forte, corpo: 10.5 });
+  if (p.premessa) paragrafo(p.premessa);
+
+  const X = { quantita: 355, unita: 361, prezzo: 455, iva: 485, totale: L - M - 4 }; // bordi delle colonne
+  const largoVoce = 305 - M;
+  const testaTabella = () => {
+    f.y -= 18;
+    f.pagina.drawRectangle({ x: M, y: f.y, width: L - 2 * M, height: 18, color: primo });
+    const s = { font: forte, corpo: 8.5, colore: bianco }, b = f.y + 5.5;
+    scrivi('Descrizione', M + 4, b, s); scrivi('Quantità', X.quantita, b, { ...s, destra: true }); scrivi('Prezzo unit.', X.prezzo, b, { ...s, destra: true }); scrivi('IVA', X.iva, b, { ...s, destra: true }); scrivi('Totale', X.totale, b, { ...s, destra: true });
+  };
+  serve(60);
+  testaTabella();
+  for (const [g, righe] of gruppi(p)) {
+    if (serve(46)) testaTabella();
+    f.y -= 16;
+    scrivi(g, M + 4, f.y, { font: forte, corpo: 10, colore: primo });
+    f.y -= 5;
+    for (const r of righe) {
+      const testo = aCapo(r.descrizione, normale, 9.5, largoVoce);
+      if (serve(Math.min(testo.length * 12.5 + 8, 400))) testaTabella();
+      f.y -= 12;
+      testo.forEach((t, i) => {
+        if (i) { f.y -= 12.5; if (f.y < fondo + 8) { nuovaPagina(); testaTabella(); f.y -= 12; } }
+        scrivi(t, M + 4, f.y);
+        if (i) return;
+        if (r.quantita !== null) { scrivi(perCampo(r.quantita), X.quantita - 26, f.y, { destra: true }); scrivi(unita(r.unita), X.quantita - 22, f.y, { corpo: 8.5, colore: grigio }); }
+        if (r.prezzo !== null) scrivi(euro(r.prezzo), X.prezzo, f.y, { destra: true });
+        scrivi(`${perCampo(r.iva)}%`, X.iva, f.y, { destra: true, corpo: 8.5, colore: grigio });
+        scrivi(completa(r) ? euro(totaleRiga(r)) : 'da definire', X.totale, f.y, { destra: true });
+      });
+      f.y -= 5;
+      f.pagina.drawLine({ start: { x: M, y: f.y }, end: { x: L - M, y: f.y }, thickness: 0.5, color: secondo });
+    }
+  }
+  const totali = righeConti(p);
+  serve(totali.length * 16 + 24);
+  f.y -= 8;
+  for (const [i, [a, b]] of totali.entries()) {
+    const ultimo = i === totali.length - 1, s = ultimo ? { font: forte, corpo: 12, colore: primo } : {};
+    f.y -= ultimo ? 20 : 15;
+    if (ultimo) f.pagina.drawLine({ start: { x: 330, y: f.y + 15 }, end: { x: L - M, y: f.y + 15 }, thickness: 1.5, color: primo });
+    scrivi(a, 330, f.y, s); scrivi(b, X.totale, f.y, { ...s, destra: true });
+  }
+  f.y -= 22;
+  for (const [t, x] of condizioni(p)) { serve(34); paragrafo(t, { font: forte, dopo: 1 }); paragrafo(x, { dopo: 8 }); }
+  serve(60);
+  f.y -= 24;
+  scrivi('Data', M, f.y, { colore: grigio }); scrivi("Firma per accettazione", 300, f.y, { colore: grigio });
+  f.y -= 26;
+  for (const [a, b] of [[M, 200], [300, L - M]]) f.pagina.drawLine({ start: { x: a, y: f.y }, end: { x: b, y: f.y }, thickness: 0.7, color: grigio });
+
   for (const r of allegati.render) {
     nuovaPagina();
-    const nota = p.nota ? aCapo(p.nota, normale, 9, L - 2 * M).length * 13 + 8 : 0, h = (y - fondo - nota - 20) / (r.prima ? 2 : 1);
+    const nota = p.nota ? aCapo(p.nota, normale, 9, L - 2 * M).length * 13 + 8 : 0, h = (f.y - fondo - nota - 20) / (r.prima ? 2 : 1);
     if (r.prima) await metti(r.prima, 'Prima', h);
     await metti(r.dopo, r.mano ? 'Dopo (fotomontaggio)' : 'Dopo (render)', h);
     if (p.nota) paragrafo(p.nota, { corpo: 9, colore: grigio });
   }
   for (let i = 0; i < allegati.foto.length; i += 2) {
     nuovaPagina();
-    const h = (y - fondo - 20) / 2;
+    const h = (f.y - fondo - 20) / 2;
     for (const [k, f] of allegati.foto.slice(i, i + 2).entries()) await metti(f, `Foto ${i + k + 1}`, h);
   }
-  const pagine = doc.getPages();
-  if (pagine.length > 1) pagine.forEach((pg, i) => { pagina = pg; scrivi(`${i + 1} di ${pagine.length}`, L - M, modello ? 14 : 12, { destra: true, corpo: 7.5, colore: grigio }); });
-  return new Blob([await doc.save()], { type: 'application/pdf' });
-}
+});
 
 export async function creaWord(p, allegati) {
   await caricaScript('vendor/docx.min.js');

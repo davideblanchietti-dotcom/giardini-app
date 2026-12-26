@@ -2,6 +2,7 @@
 // L'app chiusa non può avvisare: per questo passa le date al calendario del telefono.
 import { cantieri, periodici, salvaPeriodico, eliminaPeriodico } from './db.js';
 import { oggi } from './quaderno.js';
+import { rapportinoDi } from './rapportini.js';
 import { $, $$, esc, avviso, chiedi, finestra, numero, perCampo, nuovoId, icona } from './util.js';
 
 export const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
@@ -101,8 +102,10 @@ export async function segnaFatto(p, giorno, dopo) {
   if (!await salva(n)) return dopo();
   const d = finestra(`<h2>Fatto</h2><p>${esc([p.lavoro, p.cliente].filter(Boolean).join(', '))}</p><p class="risultato">Prossima volta: ${esc(quando(n).toLowerCase())}</p>
     <a class="bottone largo" href="${esc(nelCalendario(n))}" target="_blank" rel="noopener">Metti la data nel calendario</a>
+    ${p.cliente ? '<button class="secondario largo" id="rapportino">Prepara il rapportino per il cliente</button>' : ''}
     <div class="azioni"><button class="secondario" id="annulla">Annulla: non è fatto</button><button data-chiudi>Va bene</button></div>`);
   $('#annulla', d).onclick = async () => { if (await salva(p)) d.close(); };
+  if (p.cliente) $('#rapportino', d).onclick = async () => { d.close(); await rapportinoDi(p, giorno); };
   d.addEventListener('close', dopo);
 }
 

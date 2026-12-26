@@ -1,6 +1,6 @@
 // Archivio sul telefono (IndexedDB).
 const NOME = 'giardini-app';
-const ARCHIVI = ['impostazioni', 'listino', 'cantieri', 'foto', 'piante', 'vivai', 'render', 'preventivi', 'trattamenti', 'periodici', 'fatture', 'giri'];
+const ARCHIVI = ['impostazioni', 'listino', 'cantieri', 'foto', 'piante', 'vivai', 'render', 'preventivi', 'trattamenti', 'periodici', 'fatture', 'giri', 'rapportini'];
 let promessa;
 
 function apri() {
@@ -10,8 +10,8 @@ function apri() {
     // Versione 4: anche render. Versione 5: anche preventivi.
     // Versione 6: anche trattamenti (quaderno di campagna). Gli archivi esistenti restano intatti.
     // Versione 7: anche periodici (lavori da ripetere). Versione 8: anche fatture, ognuna con il suo PDF.
-    // Versione 9: anche giri (i lavori di un giorno, in ordine).
-    const r = indexedDB.open(NOME, 9);
+    // Versione 9: anche giri (i lavori di un giorno, in ordine). Versione 10: anche rapportini, ognuno con le sue foto.
+    const r = indexedDB.open(NOME, 10);
     r.onupgradeneeded = () => {
       const esistenti = r.result.objectStoreNames;
       if (!esistenti.contains('impostazioni')) r.result.createObjectStore('impostazioni');
@@ -29,6 +29,7 @@ function apri() {
       if (!esistenti.contains('periodici')) r.result.createObjectStore('periodici', { keyPath: 'id' }).createIndex('cantiere', 'cantiere');
       if (!esistenti.contains('fatture')) r.result.createObjectStore('fatture', { keyPath: 'id' });
       if (!esistenti.contains('giri')) r.result.createObjectStore('giri', { keyPath: 'giorno' });
+      if (!esistenti.contains('rapportini')) r.result.createObjectStore('rapportini', { keyPath: 'id' });
     };
     r.onsuccess = () => {
       r.result.onversionchange = () => { r.result.close(); promessa = undefined; };
@@ -126,6 +127,13 @@ export const eliminaFattura = id => transazione(['fatture'], 'readwrite', t => {
 // Un giro per giorno. Senza lavori il giorno torna vuoto.
 export const giri = () => transazione(['giri'], 'readonly', t => t.objectStore('giri').getAll());
 export const salvaGiri = lista => transazione(['giri'], 'readwrite', t => { lista.forEach(g => g.tappe.length ? t.objectStore('giri').put(g) : t.objectStore('giri').delete(g.giorno)); });
+
+// Restano anche se si elimina il cantiere, come le fatture.
+export const rapportini = () => transazione(['rapportini'], 'readonly', t => t.objectStore('rapportini').getAll());
+export const rapportino = id => transazione(['rapportini'], 'readonly', t => t.objectStore('rapportini').get(id));
+export const idRapportini = () => transazione(['rapportini'], 'readonly', t => t.objectStore('rapportini').getAllKeys());
+export const salvaRapportino = r => transazione(['rapportini'], 'readwrite', t => { t.objectStore('rapportini').put(r); });
+export const eliminaRapportino = id => transazione(['rapportini'], 'readwrite', t => { t.objectStore('rapportini').delete(id); });
 
 // Ripristino in un colpo solo: o entra tutto, o resta tutto com'era.
 // Gli archivi che il backup non contiene non vengono toccati.
