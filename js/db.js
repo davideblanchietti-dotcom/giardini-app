@@ -1,6 +1,6 @@
 // Archivio sul telefono (IndexedDB).
 const NOME = 'giardini-app';
-const ARCHIVI = ['impostazioni', 'listino', 'cantieri', 'foto', 'piante', 'vivai', 'render', 'preventivi', 'trattamenti', 'periodici', 'fatture', 'giri', 'rapportini'];
+const ARCHIVI = ['impostazioni', 'listino', 'cantieri', 'foto', 'piante', 'vivai', 'render', 'preventivi', 'trattamenti', 'periodici', 'fatture', 'giri', 'rapportini', 'viaggi'];
 let promessa;
 
 function apri() {
@@ -11,7 +11,8 @@ function apri() {
     // Versione 6: anche trattamenti (quaderno di campagna). Gli archivi esistenti restano intatti.
     // Versione 7: anche periodici (lavori da ripetere). Versione 8: anche fatture, ognuna con il suo PDF.
     // Versione 9: anche giri (i lavori di un giorno, in ordine). Versione 10: anche rapportini, ognuno con le sue foto.
-    const r = indexedDB.open(NOME, 10);
+    // Versione 11: anche viaggi (del verde, con i dati del FIR).
+    const r = indexedDB.open(NOME, 11);
     r.onupgradeneeded = () => {
       const esistenti = r.result.objectStoreNames;
       if (!esistenti.contains('impostazioni')) r.result.createObjectStore('impostazioni');
@@ -30,6 +31,7 @@ function apri() {
       if (!esistenti.contains('fatture')) r.result.createObjectStore('fatture', { keyPath: 'id' });
       if (!esistenti.contains('giri')) r.result.createObjectStore('giri', { keyPath: 'giorno' });
       if (!esistenti.contains('rapportini')) r.result.createObjectStore('rapportini', { keyPath: 'id' });
+      if (!esistenti.contains('viaggi')) r.result.createObjectStore('viaggi', { keyPath: 'id' });
     };
     r.onsuccess = () => {
       r.result.onversionchange = () => { r.result.close(); promessa = undefined; };
@@ -134,6 +136,12 @@ export const rapportino = id => transazione(['rapportini'], 'readonly', t => t.o
 export const idRapportini = () => transazione(['rapportini'], 'readonly', t => t.objectStore('rapportini').getAllKeys());
 export const salvaRapportino = r => transazione(['rapportini'], 'readwrite', t => { t.objectStore('rapportini').put(r); });
 export const eliminaRapportino = id => transazione(['rapportini'], 'readwrite', t => { t.objectStore('rapportini').delete(id); });
+
+// Restano anche se si elimina il cantiere: i formulari vanno conservati.
+export const viaggi = () => transazione(['viaggi'], 'readonly', t => t.objectStore('viaggi').getAll());
+export const viaggio = id => transazione(['viaggi'], 'readonly', t => t.objectStore('viaggi').get(id));
+export const salvaViaggio = v => transazione(['viaggi'], 'readwrite', t => { t.objectStore('viaggi').put(v); });
+export const eliminaViaggio = id => transazione(['viaggi'], 'readwrite', t => { t.objectStore('viaggi').delete(id); });
 
 // Ripristino in un colpo solo: o entra tutto, o resta tutto com'era.
 // Gli archivi che il backup non contiene non vengono toccati.

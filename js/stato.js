@@ -36,6 +36,7 @@ export const PREDEFINITI = {
   },
   meteoStato: { bollettino: null, bollettinoLetto: 0, bollettinoErrore: false, previsioni: {}, avvisati: {} }, // ultimi dati scaricati: fuori dal backup
   giro: { punto: '', inizio: '08:00', ore: 8 }, // punto: "lat,lon" di partenza, vuoto per usare l'indirizzo dell'azienda
+  fir: { albo: '', targa: '', conducente: '' }, // dati fissi dei viaggi del verde
   app: { avviata: false, passo: 0, tour: false, condizioniViste: false, ultimoBackup: 0 },
 };
 

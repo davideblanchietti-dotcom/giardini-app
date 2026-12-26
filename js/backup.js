@@ -1,18 +1,19 @@
 // Backup su file. Una riga per ogni parte, così anche molte foto non riempiono la memoria:
 // riga 1: dati, listino e cantieri. Righe seguenti: una foto, un render, una fattura o un rapportino ciascuna.
 import { S, salva, PREDEFINITI, caricaStato } from './stato.js';
-import { vociListino, cantieri, idFoto, foto as leggiFoto, pianteSalvate, vivaiSalvati, idRender, render as leggiRender, preventivi, trattamenti, periodici, fatture, giri, idRapportini, rapportino, ripristinaTutto } from './db.js';
+import { vociListino, cantieri, idFoto, foto as leggiFoto, pianteSalvate, vivaiSalvati, idRender, render as leggiRender, preventivi, trattamenti, periodici, fatture, giri, idRapportini, rapportino, viaggi, ripristinaTutto } from './db.js';
 import { CATEGORIE } from './dati.js';
 import { USI, LUCE, FOGLIA, CURA } from './catalogo.js';
 import { QUALITA, STAGIONI, MOMENTI, ETA } from './gemini.js';
 import { STATI } from './preventivi.js';
 import { UNITA_PRODOTTO, TESTI } from './quaderno.js';
 import { TIPI, MODI } from './rapportini.js';
+import { UNITA_VERDE, PROVENIENZE, TESTI_VIAGGIO, TESTI_IMPIANTO } from './fir.js';
 import { leggiPunto } from './giro.js';
 import { ELEMENTI, LAVORI, FORME, RISCHI, SOLE } from './misure.js';
 import { $, avviso, chiedi, salvaFile, scegliFile, dataIt } from './util.js';
 
-const CHIAVI = ['azienda', 'immagini', 'carta', 'condizioni', 'meteo', 'solleciti', 'giro'];
+const CHIAVI = ['azienda', 'immagini', 'carta', 'condizioni', 'meteo', 'solleciti', 'giro', 'fir'];
 
 export function vistaBackup(el) {
   el.innerHTML = `<h1>Backup e ripristino</h1>
@@ -20,13 +21,13 @@ export function vistaBackup(el) {
     <p class="nota ${S.app.ultimoBackup ? 'verde' : 'gialla'}">${S.app.ultimoBackup ? `Ultimo backup: ${dataIt(S.app.ultimoBackup)}` : 'Non hai ancora fatto un backup.'}</p>
     <button class="largo" id="crea">Crea il file di backup</button>
     <button class="secondario largo" id="ripristina">Ripristina da un file</button>
-    <p class="aiuto">Il file contiene dati azienda, IBAN, listino, clienti, cantieri, foto, render, preventivi, fatture, rapportini, lavori periodici, giri e quaderno di campagna: conservalo con cura. La chiave Gemini non è inclusa.</p>`;
+    <p class="aiuto">Il file contiene dati azienda, IBAN, listino, clienti, cantieri, foto, render, preventivi, fatture, rapportini, lavori periodici, giri, viaggi del verde e quaderno di campagna: conservalo con cura. La chiave Gemini non è inclusa.</p>`;
   $('#crea', el).onclick = async () => {
     const b = $('#crea', el);
     b.disabled = true;
     try {
       const chiavi = await idFoto(), render = await idRender(), conti = await fatture(), rapporti = await idRapportini();
-      const testa = { app: 'giardini', versione: 10, creato: new Date().toISOString(), foto: chiavi.length, render: render.length, fatture: conti.length, rapportini: rapporti.length, impostazioni: Object.fromEntries(CHIAVI.map(k => [k, S[k]])), listino: await vociListino(), cantieri: await cantieri(), piante: await pianteSalvate(), vivai: await vivaiSalvati(), preventivi: await preventivi(), trattamenti: await trattamenti(), periodici: await periodici(), giri: await giri() };
+      const testa = { app: 'giardini', versione: 11, creato: new Date().toISOString(), foto: chiavi.length, render: render.length, fatture: conti.length, rapportini: rapporti.length, impostazioni: Object.fromEntries(CHIAVI.map(k => [k, S[k]])), listino: await vociListino(), cantieri: await cantieri(), piante: await pianteSalvate(), vivai: await vivaiSalvati(), preventivi: await preventivi(), trattamenti: await trattamenti(), periodici: await periodici(), giri: await giri(), viaggi: await viaggi() };
       const parti = [new Blob([JSON.stringify(testa)])];
       for (const [i, id] of chiavi.entries()) {
         b.textContent = `Preparo la foto ${i + 1} di ${chiavi.length}…`;
@@ -114,7 +115,7 @@ const codice = v => { if (typeof v !== 'string' || !/^[\w-]+$/.test(v)) throw ne
 const uno = (mappa, v, altrimenti = '') => Object.hasOwn(mappa, v) ? v : altrimenti;
 
 function controllaTesta(d) {
-  if (d?.app !== 'giardini' || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(d.versione) || !Array.isArray(d.listino)) throw new Error('formato');
+  if (d?.app !== 'giardini' || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(d.versione) || !Array.isArray(d.listino)) throw new Error('formato');
   const impostazioni = {};
   for (const k of CHIAVI) {
     impostazioni[k] = structuredClone(PREDEFINITI[k]);
@@ -174,6 +175,12 @@ function controllaTesta(d) {
     return { giorno: g.giorno, manuale: !!g.manuale, tappe: g.tappe.map(t => ({ id: codice(t.id), periodico: t.periodico ? codice(t.periodico) : '', cantiere: t.cantiere ? codice(t.cantiere) : '', cliente: txt(t.cliente), luogo: txt(t.luogo), lavoro: txt(t.lavoro) || 'Lavoro', minuti: num(t.minuti) || 60, fatto: !!t.fatto })) };
   });
   if (d.versione >= 10) archivi.rapportini = [];
+  if (d.versione >= 11) archivi.viaggi = d.viaggi.map(v => {
+    const data = g => /^\d{4}-\d{2}-\d{2}$/.test(g) && !Number.isNaN(Date.parse(g));
+    if (!data(v.data) || !n(v.quantita)) throw new Error('viaggio');
+    return { id: codice(v.id), cantiere: v.cantiere ? codice(v.cantiere) : '', data: v.data, ...Object.fromEntries(TESTI_VIAGGIO.map(k => [k, txt(v[k])])), quantita: v.quantita, unita: uno(UNITA_VERDE, v.unita, 'kg'), verificato: !!v.verificato, colli: num(v.colli) || null,
+      provenienza: uno(PROVENIENZE, v.provenienza), impianto: Object.fromEntries(TESTI_IMPIANTO.map(k => [k, txt(v.impianto?.[k])])), ritorno: data(v.ritorno) ? v.ritorno : '', creato: num(v.creato) ?? Date.now(), aggiornato: num(v.aggiornato) ?? Date.now() };
+  });
   impostazioni.giro.punto = leggiPunto(impostazioni.giro.punto);
   if (!/^\d{2}:\d{2}$/.test(impostazioni.giro.inizio)) impostazioni.giro.inizio = PREDEFINITI.giro.inizio;
   if (!(impostazioni.giro.ore >= 1 && impostazioni.giro.ore <= 16)) impostazioni.giro.ore = PREDEFINITI.giro.ore;
