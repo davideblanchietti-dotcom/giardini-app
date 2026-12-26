@@ -5,6 +5,7 @@ import { scegliFotoRender, schedina } from './render.js';
 import { COMUNI, comuneDaNome } from './comuni.js';
 import { lavoriPeriodici, rigaPeriodico, collegaPeriodici, schedaPeriodico } from './periodici.js';
 import { elencoFatture, rigaFattura, schedaFattura } from './fatture.js';
+import { elencoRapportini, rigaRapportino, apriNuovo } from './rapportini.js';
 import { comuneDi } from './meteo.js';
 import { leggiPunto, posizioneAttuale } from './giro.js';
 import { ELEMENTI, LAVORI, RISCHI, SOLE, superficie, quantita, quanto, misuraBreve } from './misure.js';
@@ -70,6 +71,7 @@ export async function vistaCantiere(el, id) {
   const trattati = ordinaTrattamenti((await trattamenti()).filter(t => t.cantiere === id));
   const ripetuti = (await lavoriPeriodici()).filter(p => p.cantiere === id);
   const fatturate = (await elencoFatture()).filter(f => f.cantiere === id);
+  const rapporti = (await elencoRapportini()).filter(r => r.cantiere === id);
   const segnalati = Object.keys(RISCHI).filter(k => c.rischi[k]).length + (c.altriRischi ? 1 : 0);
 
   el.innerHTML = `<h1>${esc(c.cliente.nome)}</h1>
@@ -82,6 +84,7 @@ export async function vistaCantiere(el, id) {
     <details ${forme.length ? 'open' : ''}><summary>Misure e lavori (${forme.length})</summary>${riepilogo(forme)}</details>
     <h2>Preventivi</h2>${fatti.map(rigaPreventivo).join('')}<button class="${fatti.length ? 'secondario ' : ''}largo" id="preventivo">${fatti.length ? 'Crea un altro preventivo' : 'Crea il preventivo'}</button>
     <details ${fatturate.some(f => !f.pagata) ? 'open' : ''}><summary>Fatture (${fatturate.length})</summary>${fatturate.map(rigaFattura).join('')}<button class="secondario largo" id="fattura">Aggiungi una fattura</button></details>
+    <details ${rapporti.length ? 'open' : ''}><summary>Rapportini (${rapporti.length})</summary>${rapporti.map(rigaRapportino).join('')}<button class="secondario largo" data-rapportino="cantiere">Nuovo rapportino di cantiere</button><button class="secondario largo" data-rapportino="manutenzione">Nuovo rapportino di manutenzione</button></details>
     <details ${ripetuti.length ? 'open' : ''}><summary>Lavori periodici (${ripetuti.length})</summary>${ripetuti.map(rigaPeriodico).join('')}<button class="secondario largo" id="periodico">Aggiungi un lavoro periodico</button></details>
     <details><summary>Trattamenti fitosanitari (${trattati.length})</summary>${trattati.map(rigaTrattamento).join('')}<button class="secondario largo" id="trattamento">Segna un trattamento</button></details>
     <details><summary>Rischi e vincoli${segnalati ? ` (${segnalati})` : ''}</summary>
@@ -172,11 +175,12 @@ export async function vistaCantiere(el, id) {
   collegaTrattamenti(el, trattati, rivedi);
   collegaPeriodici(el, ripetuti, rivedi);
   $('#periodico', el).onclick = () => schedaPeriodico(null, rivedi, { cantiere: id });
+  $$('[data-rapportino]', el).forEach(b => { b.onclick = async () => { b.disabled = true; await apriNuovo(b.dataset.rapportino, { cantiere: id }); b.disabled = false; }; });
   $('#fattura', el).onclick = () => schedaFattura(null, { cantiere: id });
   $('#trattamento', el).onclick = () => schedaTrattamento(null, rivedi, { cantiere: id, cliente: c.cliente.nome, luogo: c.indirizzo });
   if (foto.length) $('#render', el).onclick = () => scegliFotoRender(id);
   $('#elimina', el).onclick = async () => {
-    if (!await chiedi('Eliminare il cantiere?', `Spariranno i dati di "${c.cliente.nome}", ${foto.length} foto, ${forme.length} zone misurate, ${render.length} render e ${ripetuti.length} ${ripetuti.length === 1 ? 'lavoro periodico' : 'lavori periodici'}. I preventivi restano in archivio, ma senza foto allegate, i trattamenti restano nel quaderno di campagna e le fatture nella loro sezione. Non si può annullare.`, 'Elimina', true)) return;
+    if (!await chiedi('Eliminare il cantiere?', `Spariranno i dati di "${c.cliente.nome}", ${foto.length} foto, ${forme.length} zone misurate, ${render.length} render e ${ripetuti.length} ${ripetuti.length === 1 ? 'lavoro periodico' : 'lavori periodici'}. I preventivi restano in archivio, ma senza foto allegate, i trattamenti restano nel quaderno di campagna, le fatture e i rapportini nelle loro sezioni. Non si può annullare.`, 'Elimina', true)) return;
     await eliminaCantiere(id);
     avviso('Cantiere eliminato');
     location.hash = 'cantieri';
