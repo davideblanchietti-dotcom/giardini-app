@@ -26,7 +26,7 @@ export function conti(p) {
 }
 export const gruppi = p => { const g = new Map(); for (const r of p.righe) g.set(r.gruppo, [...(g.get(r.gruppo) || []), r]); return g; };
 
-const daVoce = (v, gruppo, quantita) => ({ id: nuovoId(), gruppo, descrizione: `${v.nome}${v.botanico ? ` (${v.botanico})` : ''}`, unita: v.unita, quantita, costo: v.costo, prezzo: prezzoCliente(v), iva: v.iva ?? S.condizioni.iva });
+export const daVoce = (v, gruppo, quantita) => ({ id: nuovoId(), gruppo, descrizione: `${v.nome}${v.botanico ? ` (${v.botanico})` : ''}`, unita: v.unita, quantita, costo: v.costo, prezzo: prezzoCliente(v), iva: v.iva ?? S.condizioni.iva });
 
 export async function creaPreventivo(cantiereId) {
   const c = await cantiere(cantiereId), foto = await fotoDi(cantiereId), render = await renderDi(cantiereId), voci = await vociListino();
@@ -51,12 +51,18 @@ export async function creaPreventivo(cantiereId) {
       if (n !== 0) righe.push({ ...daVoce(operaio, gruppo, n === null ? null : Math.ceil(n * 2) / 2), descrizione: `Manodopera: ${gruppo.toLowerCase()}` });
     }
   }
-  const adesso = Date.now(), anno = new Date().getFullYear(), scelti = render.filter(r => r.scelto);
+  const scelti = render.filter(r => r.scelto);
   const conRender = new Set(scelti.map(r => r.foto));
+  return salvaNuovo(c, { righe, render: scelti.map(r => r.id), foto: foto.filter(f => f.forme.length && !conRender.has(f.id)).map(f => f.id) });
+}
+
+// Un preventivo nuovo con numero, cliente e condizioni già a posto. "campi" porta le righe e ciò che cambia.
+export async function salvaNuovo(c, campi) {
+  const adesso = Date.now(), anno = new Date().getFullYear();
   const p = {
-    id: nuovoId(), cantiere: cantiereId, numero: Math.max(0, ...(await preventivi()).filter(x => x.anno === anno).map(x => x.numero)) + 1, anno, data: adesso, stato: 'bozza',
-    cliente: { ...c.cliente }, indirizzo: c.indirizzo, oggetto: 'Sistemazione del giardino', premessa: '', righe, sconto: S.condizioni.sconto, validita: S.condizioni.validita,
-    pagamento: S.condizioni.pagamento, note: '', nota: S.condizioni.nota, render: scelti.map(r => r.id), foto: foto.filter(f => f.forme.length && !conRender.has(f.id)).map(f => f.id), creato: adesso, aggiornato: adesso,
+    id: nuovoId(), cantiere: c.id, numero: Math.max(0, ...(await preventivi()).filter(x => x.anno === anno).map(x => x.numero)) + 1, anno, data: adesso, stato: 'bozza',
+    cliente: { ...c.cliente }, indirizzo: c.indirizzo, oggetto: 'Sistemazione del giardino', premessa: '', righe: [], sconto: S.condizioni.sconto, validita: S.condizioni.validita,
+    pagamento: S.condizioni.pagamento, note: '', nota: S.condizioni.nota, render: [], foto: [], creato: adesso, aggiornato: adesso, ...campi,
   };
   await salvaPreventivo(p);
   return p;

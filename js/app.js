@@ -9,6 +9,7 @@ import { vistaRender, vistaConfronto, vistaMontaggio } from './render.js';
 import { vistaPreventivi, vistaPreventivo, rigaPreventivo, ordinati } from './preventivi.js';
 import { vistaFatture, vistaFattura, statoFatture } from './fatture.js';
 import { vistaRapportini, vistaRapportino, statoRapportini } from './rapportini.js';
+import { vistaArboricoltura, vistaAlberatura, vistaCostiArbo, statoArboricoltura } from './arboricoltura.js';
 import { vistaQuaderno } from './quaderno.js';
 import { vistaPeriodici, statoPeriodici } from './periodici.js';
 import { vistaGiro, statoGiro } from './giro.js';
@@ -26,11 +27,12 @@ const VISTE = {
   preventivi: [vistaPreventivi, 'home'], preventivo: [vistaPreventivo, 'preventivi'],
   fatture: [vistaFatture, 'home'], fattura: [vistaFattura, 'fatture'], solleciti: [vistaSolleciti, 'fatture'],
   rapportini: [vistaRapportini, 'home'], rapportino: [vistaRapportino, 'rapportini'],
+  arboricoltura: [vistaArboricoltura, 'home'], alberatura: [vistaAlberatura, 'arboricoltura'], costiarbo: [vistaCostiArbo, 'arboricoltura'],
   giro: [vistaGiro, 'home'], periodici: [vistaPeriodici, 'home'], quaderno: [vistaQuaderno, 'home'], meteo: [vistaMeteo, 'home'], soglie: [vistaSoglie, 'meteo'],
   render: [vistaRender, 'cantieri'], confronto: [vistaConfronto, 'cantieri'], montaggio: [vistaMontaggio, 'cantieri', true],
 };
 const MENU = [['home', 'Home', 'casa'], ['cantieri', 'Cantieri', 'cantieri'], ['piante', 'Piante', 'piante'], ['listino', 'Listino', 'listino'], ['azienda', 'Azienda', 'azienda']];
-const FUORI_MENU = { preventivi: 'Preventivi', fatture: 'Fatture', rapportini: 'Rapportini', meteo: 'Allerte meteo' }; // sezioni che si aprono dalla Home
+const FUORI_MENU = { preventivi: 'Preventivi', fatture: 'Fatture', rapportini: 'Rapportini', arboricoltura: 'Potature e abbattimenti', meteo: 'Allerte meteo' }; // sezioni che si aprono dalla Home
 const DISEGNO = `<svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
   <rect width="360" height="150" fill="#2f7a4d"/><path d="M0 0h118v58H0z" fill="#f3efe4"/><path d="M0 0h104v44H0z" fill="#c8543a"/><path d="M0 22h104M52 0v44" stroke="#8f3524" stroke-width="2"/>
   <path d="M118 0h56v58h-56z" fill="#d9cfb8"/><path d="M118 19h56M118 39h56M137 0v58M156 0v58" stroke="#b9ac8d"/>
@@ -63,7 +65,7 @@ async function vistaHome(el) {
   ];
   const recenti = (await cantieri()).sort((a, b) => b.aggiornato - a.aggiornato).slice(0, 3);
   const tutti = ordinati(await preventivi()), ultimi = tutti.slice(0, 2);
-  const segnati = (await trattamenti()).length, ripetuti = await statoPeriodici(), incassi = await statoFatture(), giro = await statoGiro(), rapporti = await statoRapportini();
+  const segnati = (await trattamenti()).length, ripetuti = await statoPeriodici(), incassi = await statoFatture(), giro = await statoGiro(), rapporti = await statoRapportini(), alberi = await statoArboricoltura();
   const fatti = passi.filter(p => p[2]).length;
   const vecchio = Date.now() - S.app.ultimoBackup > 14 * 864e5;
   el.innerHTML = `<section class="copertina">${DISEGNO}<h1>Sopralluoghi</h1><button class="chiaro largo" id="nuovo">${icona('piu')} Nuovo sopralluogo</button></section>
@@ -75,6 +77,7 @@ async function vistaHome(el) {
     <h2>Lavori</h2><a class="scelta" href="#giro"><b>Giro dei lavori</b><span>${giro.testo}</span>${icona('avanti')}</a><a class="scelta" href="#periodici"><b>Lavori periodici</b><span>${ripetuti.testo}</span>${icona('avanti')}</a>
     <a class="scelta" href="#rapportini"><b>Rapportini</b><span>${rapporti.testo}</span>${icona('avanti')}</a>
     <h2>Preventivi</h2>${ultimi.map(rigaPreventivo).join('')}<a class="scelta" href="#preventivi"><b>Archivio preventivi</b><span>${tutti.length ? `${tutti.length} in tutto` : 'Si creano dal cantiere'}</span>${icona('avanti')}</a>
+    <a class="scelta" href="#arboricoltura"><b>Potature e abbattimenti</b><span>${alberi}</span>${icona('avanti')}</a>
     <h2>Fatture</h2><a class="scelta" href="#fatture"><b>Fatture e solleciti</b><span>${incassi.testo}</span>${icona('avanti')}</a>
     <h2>Meteo</h2><a class="scelta" href="#meteo"><b>Allerte meteo</b><span id="meteo"></span>${icona('avanti')}</a>
     <h2>Fitosanitari</h2><a class="scelta" href="#quaderno"><b>Quaderno di campagna</b><span>${segnati ? `${segnati} ${segnati === 1 ? 'trattamento' : 'trattamenti'}` : 'Segna luogo, prodotto e quantità'}</span>${icona('avanti')}</a>

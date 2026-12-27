@@ -36,6 +36,8 @@ export const PREDEFINITI = {
   },
   meteoStato: { bollettino: null, bollettinoLetto: 0, bollettinoErrore: false, previsioni: {}, avvisati: {} }, // ultimi dati scaricati: fuori dal backup
   giro: { punto: '', inizio: '08:00', ore: 8 }, // punto: "lat,lon" di partenza, vuoto per usare l'indirizzo dell'azienda
+  // Potature e abbattimenti: minimoCestello in ore, carico in m³ per viaggio, tempi 100 = quelli stimati dall'app.
+  arbo: { imprevisti: 10, tempi: 100, minimoCestello: 4, viaggioCestello: true, carico: 6 },
   app: { avviata: false, passo: 0, tour: false, condizioniViste: false, ultimoBackup: 0 },
 };
 

@@ -6,6 +6,7 @@ import { COMUNI, comuneDaNome } from './comuni.js';
 import { lavoriPeriodici, rigaPeriodico, collegaPeriodici, schedaPeriodico } from './periodici.js';
 import { elencoFatture, rigaFattura, schedaFattura } from './fatture.js';
 import { elencoRapportini, rigaRapportino, apriNuovo } from './rapportini.js';
+import { elencoAlberature, rigaAlberatura, apriAlberatura } from './arboricoltura.js';
 import { comuneDi } from './meteo.js';
 import { leggiPunto, posizioneAttuale } from './giro.js';
 import { ELEMENTI, LAVORI, RISCHI, SOLE, superficie, quantita, quanto, misuraBreve } from './misure.js';
@@ -72,6 +73,7 @@ export async function vistaCantiere(el, id) {
   const ripetuti = (await lavoriPeriodici()).filter(p => p.cantiere === id);
   const fatturate = (await elencoFatture()).filter(f => f.cantiere === id);
   const rapporti = (await elencoRapportini()).filter(r => r.cantiere === id);
+  const alberi = (await elencoAlberature()).filter(a => a.cantiere === id);
   const segnalati = Object.keys(RISCHI).filter(k => c.rischi[k]).length + (c.altriRischi ? 1 : 0);
 
   el.innerHTML = `<h1>${esc(c.cliente.nome)}</h1>
@@ -83,6 +85,7 @@ export async function vistaCantiere(el, id) {
     ${foto.length ? `<h2>Render</h2>${render.length ? `<div class="foto">${render.map(schedina).join('')}</div>` : ''}<button class="largo" id="render">Crea un render</button>` : ''}
     <details ${forme.length ? 'open' : ''}><summary>Misure e lavori (${forme.length})</summary>${riepilogo(forme)}</details>
     <h2>Preventivi</h2>${fatti.map(rigaPreventivo).join('')}<button class="${fatti.length ? 'secondario ' : ''}largo" id="preventivo">${fatti.length ? 'Crea un altro preventivo' : 'Crea il preventivo'}</button>
+    <details ${alberi.length ? 'open' : ''}><summary>Potature e abbattimenti (${alberi.length})</summary>${alberi.map(rigaAlberatura).join('')}<button class="secondario largo" id="alberi">Stima una potatura o un abbattimento</button></details>
     <details ${fatturate.some(f => !f.pagata) ? 'open' : ''}><summary>Fatture (${fatturate.length})</summary>${fatturate.map(rigaFattura).join('')}<button class="secondario largo" id="fattura">Aggiungi una fattura</button></details>
     <details ${rapporti.length ? 'open' : ''}><summary>Rapportini (${rapporti.length})</summary>${rapporti.map(rigaRapportino).join('')}<button class="secondario largo" data-rapportino="cantiere">Nuovo rapportino di cantiere</button><button class="secondario largo" data-rapportino="manutenzione">Nuovo rapportino di manutenzione</button></details>
     <details ${ripetuti.length ? 'open' : ''}><summary>Lavori periodici (${ripetuti.length})</summary>${ripetuti.map(rigaPeriodico).join('')}<button class="secondario largo" id="periodico">Aggiungi un lavoro periodico</button></details>
@@ -176,11 +179,12 @@ export async function vistaCantiere(el, id) {
   collegaPeriodici(el, ripetuti, rivedi);
   $('#periodico', el).onclick = () => schedaPeriodico(null, rivedi, { cantiere: id });
   $$('[data-rapportino]', el).forEach(b => { b.onclick = async () => { b.disabled = true; await apriNuovo(b.dataset.rapportino, { cantiere: id }); b.disabled = false; }; });
+  $('#alberi', el).onclick = () => apriAlberatura(id);
   $('#fattura', el).onclick = () => schedaFattura(null, { cantiere: id });
   $('#trattamento', el).onclick = () => schedaTrattamento(null, rivedi, { cantiere: id, cliente: c.cliente.nome, luogo: c.indirizzo });
   if (foto.length) $('#render', el).onclick = () => scegliFotoRender(id);
   $('#elimina', el).onclick = async () => {
-    if (!await chiedi('Eliminare il cantiere?', `Spariranno i dati di "${c.cliente.nome}", ${foto.length} foto, ${forme.length} zone misurate, ${render.length} render e ${ripetuti.length} ${ripetuti.length === 1 ? 'lavoro periodico' : 'lavori periodici'}. I preventivi restano in archivio, ma senza foto allegate, i trattamenti restano nel quaderno di campagna, le fatture e i rapportini nelle loro sezioni. Non si può annullare.`, 'Elimina', true)) return;
+    if (!await chiedi('Eliminare il cantiere?', `Spariranno i dati di "${c.cliente.nome}", ${foto.length} foto, ${forme.length} zone misurate, ${render.length} render e ${ripetuti.length} ${ripetuti.length === 1 ? 'lavoro periodico' : 'lavori periodici'}${alberi.length ? `, ${alberi.length} ${alberi.length === 1 ? 'stima' : 'stime'} di potature e abbattimenti` : ''}. I preventivi restano in archivio, ma senza foto allegate, i trattamenti restano nel quaderno di campagna, le fatture e i rapportini nelle loro sezioni. Non si può annullare.`, 'Elimina', true)) return;
     await eliminaCantiere(id);
     avviso('Cantiere eliminato');
     location.hash = 'cantieri';

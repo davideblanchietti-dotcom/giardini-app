@@ -7,7 +7,7 @@ export const CATEGORIE = {
   materiali: 'Materiali',
   piante: 'Piante',
 };
-export const UNITA = { ora: 'ora', giorno: 'giorno', 'm²': 'm² (superficie)', 'm³': 'm³ (volume)', ml: 'ml (metro lineare)', pezzo: 'pezzo', kg: 'kg', t: 't (tonnellata)', viaggio: 'viaggio', 'a corpo': 'a corpo' };
+export const UNITA = { ora: 'ora', giorno: 'giorno', 'm²': 'm² (superficie)', 'm³': 'm³ (volume)', ml: 'ml (metro lineare)', pezzo: 'pezzo', kg: 'kg', t: 't (tonnellata)', viaggio: 'viaggio', km: 'km (chilometro)', 'a corpo': 'a corpo' };
 
 export const ricaricoDi = v => v.ricarico ?? (v.categoria === 'piante' ? S.condizioni.ricaricoPiante : S.condizioni.ricarico);
 export const prezzoCliente = v => centesimi((v.costo || 0) * (1 + ricaricoDi(v) / 100));
@@ -39,11 +39,12 @@ const BASE = {
   manodopera: { Squadra: [
     ['Operaio comune', 'ora', 24], ['Operaio qualificato', 'ora', 28], ['Operaio specializzato', 'ora', 31],
     ['Potatore in quota (tree climbing)', 'ora', 45], ['Progettazione e sopralluogo tecnico', 'ora', 40],
-  ] },
+  ], Arboricoltura: [['Treeclimber', 'giorno', 350], ['Pratica in Comune per abbattimento', 'a corpo', 150]] },
   mezzi: {
     'Scavo e terreno': [['Miniescavatore 15-18 q', 'giorno', 140], ['Miniescavatore con operatore', 'ora', 55], ['Motozappa / fresa', 'giorno', 65], ['Rullo per prato', 'giorno', 25], ['Piastra vibrante', 'giorno', 45]],
     'Taglio e potatura': [['Biotrituratore', 'giorno', 130], ['Piattaforma aerea 16 m', 'giorno', 190]],
     'Trasporto e smaltimento': [['Trasporto con autocarro', 'viaggio', 70], ['Smaltimento verde', 'm³', 22], ['Smaltimento terra e inerti', 'm³', 30]],
+    Arboricoltura: [['Cestello con operatore fino a 20 m', 'ora', 84], ['Cestello con operatore oltre 20 m', 'ora', 120], ['Fresatura ceppaia fino a 50 cm', 'pezzo', 80], ['Fresatura ceppaia oltre 50 cm', 'pezzo', 145], ['Trasferta con il furgone', 'km', 0.7]],
   },
   materiali: {
     'Terra e prato': [['Terriccio universale sfuso', 'm³', 42], ['Terra di coltivo', 'm³', 28], ['Compost', 'm³', 30], ['Corteccia di pino', 'm³', 65], ['Sementi per prato', 'kg', 8], ['Prato in rotoli', 'm²', 5.5], ['Concime starter per prato', 'kg', 2.2]],
