@@ -5,14 +5,14 @@ import { $, $$, esc, numero, perCampo, avviso, scegliFile, immagineRidotta, icon
 
 export const MODELLI = { bozza: 'gemini-3.1-flash-lite-image', finale: 'gemini-3-pro-image' };
 
-const campo = (sez, k, etichetta, attr = '', aiuto = '') => `<label class="campo"><span>${etichetta}</span>
+export const campo = (sez, k, etichetta, attr = '', aiuto = '') => `<label class="campo"><span>${etichetta}</span>
   <input id="${sez}-${k}" data-k="${k}" value="${esc(typeof S[sez][k] === 'number' ? perCampo(S[sez][k]) : S[sez][k])}" autocomplete="off" ${attr}>
   ${aiuto ? `<small>${aiuto}</small>` : ''}<small class="errore" data-err="${k}"></small></label>`;
 const area = (sez, k, etichetta, righe = 3) => `<label class="campo"><span>${etichetta}</span><textarea id="${sez}-${k}" data-k="${k}" rows="${righe}">${esc(S[sez][k])}</textarea></label>`;
-const salvataggio = '<p class="aiuto">Le modifiche si salvano da sole sul telefono.</p>';
+export const salvataggio = '<p class="aiuto">Le modifiche si salvano da sole sul telefono.</p>';
 
 // Salva ogni campo mentre si scrive. I numeri non validi non vengono salvati e l'errore resta visibile.
-function lega(el, sez, controlli = {}, dopo) {
+export function lega(el, sez, controlli = {}, dopo) {
   const controlla = i => {
     const k = i.dataset.k, e = $(`[data-err="${k}"]`, el);
     if (e) e.textContent = controlli[k]?.(i.value.trim()) || '';
@@ -33,7 +33,7 @@ function lega(el, sez, controlli = {}, dopo) {
     if (i.value) controlla(i);
   });
 }
-const tra = (min, max) => v => { const n = numero(v); return n === null || !(n >= min && n <= max) ? `Scrivi un numero tra ${min} e ${max}. Finché non è corretto resta il valore di prima.` : ''; };
+export const tra = (min, max) => v => { const n = numero(v); return n === null || !(n >= min && n <= max) ? `Scrivi un numero tra ${min} e ${max}. Finché non è corretto resta il valore di prima.` : ''; };
 
 export function vistaImpostazioni(el) {
   const righe = [['dati', 'Dati azienda', 'Ragione sociale, P.IVA, contatti, IBAN, logo'], ['carta', 'Carta intestata', 'Colori, piè di pagina o il tuo modello'],

@@ -48,10 +48,13 @@ export function tratto(a, b) {
   const r = Math.PI / 180, h = Math.sin((b.posto.lat - a.posto.lat) * r / 2) ** 2 + Math.cos(a.posto.lat * r) * Math.cos(b.posto.lat * r) * Math.sin((b.posto.lon - a.posto.lon) * r / 2) ** 2;
   // Le strade allungano la linea d'aria di circa un terzo. Dentro un comune senza posizione precisa si contano almeno 2 km.
   const km = Math.max(12742 * Math.asin(Math.sqrt(h)) * 1.35, a.posto.esatto && b.posto.esatto ? 0 : 2);
-  // Prima in paese (25 km/h), poi strade provinciali (45), poi veloci (70), più qualche minuto per partire e parcheggiare.
-  const min = 3 + Math.min(km, 6) / 25 * 60 + Math.min(Math.max(km - 6, 0), 20) / 45 * 60 + Math.max(km - 26, 0) / 70 * 60;
-  return { km, min };
+  return { km, min: minutiPer(km) };
 }
+export function minutiPer(km) {
+  // Prima in paese (25 km/h), poi strade provinciali (45), poi veloci (70), più qualche minuto per partire e parcheggiare.
+  return 3 + Math.min(km, 6) / 25 * 60 + Math.min(Math.max(km - 6, 0), 20) / 45 * 60 + Math.max(km - 26, 0) / 70 * 60;
+}
+export const postoCantiere = c => ({ key: c.id, posto: c.punto ? daPunto(c.punto) : daComune(comuneDi(c)) });
 
 // L'ordine con meno minuti di guida da "da" a "fine", passando per tutti i luoghi. Esatto (Held-Karp).
 export function ordineMigliore(da, luoghi, fine) {
